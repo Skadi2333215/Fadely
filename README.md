@@ -1,46 +1,86 @@
+<div align="center">
+
+<img src="assets/Fadely.png" width="96" alt="Fadely">
+
 # Fadely
 
-Capture. Paste. Disappear.
+**Capture. Paste. Disappear.**
 
-Fadely 是一款 Windows 11 临时截图工具。它调用系统截图界面，将图片复制到剪贴板，并在系统「屏幕截图」目录保存一份 60 秒后自动删除的 PNG。普通 Windows 截图仍然按原有方式工作。
+Temporary screenshots for Windows 11: the image goes to your clipboard, and the file deletes itself after 60 seconds.
 
-## 使用
+English · [简体中文](README.zh-CN.md)
 
-1. 运行 [Fadely 1.1.1 x64 安装包](dist/Fadely-1.1.1-x64-Setup.exe)。按当前用户安装，首次默认开机自启，安装时可以关闭。程序没有主窗口，入口在系统托盘。
-2. 按 **Shift + S** 框选，或从托盘菜单选「临时截图」。按 Esc 可取消。截图成功后，按 Ctrl + V 即可粘贴。
-3. 系统截图文件夹中的每张 Fadely 图片单独计时。要留下图片，在到期前改名、移动或编辑并保存。复制一份也可以，原件仍会到期。
-4. 左键或右键点击托盘图标，可修改快捷键、开关自启或退出。修改快捷键时按下新组合即可保存，Esc 取消。卸载入口在 Windows「设置 → 应用 → 安装的应用」。
+[![Download](https://img.shields.io/badge/Download-v1.1.1_x64-0078D4?logo=windows11)](dist/Fadely-1.1.1-x64-Setup.exe)
+![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
+![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
-**Shift + S 会占用输入大写 S 的组合键。** 建议经常输入英文的用户在托盘中换成 Ctrl + Alt + S 等未占用的组合键。
+</div>
 
-## 界面
+---
 
-![安装窗口](docs/install.png)
-![托盘面板](docs/tray.png)
+## Features
 
-安装、更新、卸载和托盘面板跟随系统的浅色或深色设置。托盘中可以使用方向键或 Tab 选择操作，按 Enter 确认，按 Esc 关闭。更新会保留快捷键和自启设置。
+- **Native capture**: uses the built-in Windows snipping UI and copies the result to the clipboard.
+- **Self-cleaning**: saves a PNG to the system Screenshots folder and deletes it after 60 seconds.
+- **Leaves normal screenshots alone**: regular Windows screenshots work as before. Fadely only manages files it created.
+- **Quiet**: no main window, just a tray icon. No file scanning, no clipboard history monitoring, no network access.
+- **Follows system theme**: installer, uninstaller and tray panel adapt to light and dark mode.
 
-## 删除范围
+## Screenshots
 
-- 到期时只检查登记过的原路径，在同一个独占文件句柄上核对文件 ID、时间戳和 SHA-256。匹配后直接删除，不经过回收站。无法核实身份时保留文件。
-- 文件被占用会重试。主动退出会立即尝试清除，仍被占用的留到下次启动。异常中断后，重新加载已写入的记录，按原期限处理。休眠时间计入 60 秒。
-- 清理范围仅限本机的受管文件。剪贴板、Win + V、已粘贴的内容及云端副本由各自的应用或系统管理。截图目录若开启云同步，文件可能在删除前已上传。
-- 临时记录位于 `%LOCALAPPDATA%\Fadely\Pending`，只含文件名、过期时间和文件校验信息。退出时仍有文件被占用，卸载后将没有后台程序继续清理它们。
-- Fadely 不扫描普通截图，不监听剪贴板历史，不主动联网。
+<p align="center">
+  <img src="docs/install.png" width="48%" alt="Installer">
+  <img src="docs/tray.png" width="48%" alt="Tray panel">
+</p>
 
-## 运行与构建
+## Quick start
 
-面向新版 Windows 11 x64，需要支持 `ms-screenclip` 1.2 返回结果的微软截图工具。已验证的环境和限制见[验证记录](验证记录.md)。本地安装包未签名。
+1. Download and run the [installer](dist/Fadely-1.1.1-x64-Setup.exe). It installs per user and starts at sign-in by default; you can turn that off during setup.
+2. Press **Shift + S** to select a region, or choose "Temporary screenshot" from the tray menu. Press Esc to cancel.
+3. Press **Ctrl + V** to paste.
+4. Want to keep it? Rename, move, or edit and save the file within 60 seconds. Copying also works, but the original still expires.
 
-使用 Windows x64 Rust 稳定版、Windows SDK 的 rc.exe 和 Unicode NSIS 3。MSVC 工具链需要对应的 C++ 构建工具，GNU 工具链需要 MinGW binutils。将工具加入 PATH 后在 PowerShell 执行 `./build.ps1`，脚本会运行测试、构建 Release 并将安装包写入 dist。已有 ICO 可直接编译，更换 PNG 后运行 `./assets/icon.ps1` 重新生成。
+> [!TIP]
+> Shift + S blocks typing a capital S. If you type a lot of English, switch to an unused combination such as Ctrl + Alt + S in the tray.
 
-| 源码 | 职责 |
+Left- or right-click the tray icon to change the shortcut, toggle autostart, or quit. When changing the shortcut, press the new combination to save it, or Esc to cancel. The tray panel supports arrow keys, Tab, Enter and Esc. Updates keep your shortcut and autostart settings. Uninstall from Settings → Apps → Installed apps.
+
+## How deletion works
+
+<details>
+<summary>How Fadely makes sure it only deletes its own files</summary>
+
+- Each image has its own timer. On expiry, Fadely checks only the registered original path and verifies file ID, timestamps and SHA-256 on a single exclusive handle. If they match, the file is deleted directly (not sent to the Recycle Bin). If identity can't be verified, the file is kept.
+- Locked files are retried. On exit, Fadely tries to clean up immediately; files still locked are handled on next launch. After a crash, saved records are reloaded and the original deadlines apply. Time spent in sleep counts toward the 60 seconds.
+- Pending records live in `%LOCALAPPDATA%\Fadely\Pending` and contain only file names, expiry times and checksums. If files are still locked when you quit and then uninstall, nothing will clean them up.
+
+</details>
+
+> [!IMPORTANT]
+> Cleanup covers only managed files on this PC. The clipboard, Win + V history, pasted content and cloud copies are not managed by Fadely. If your Screenshots folder syncs to the cloud, files may be uploaded before deletion.
+
+## Requirements
+
+- Recent Windows 11 x64
+- A Microsoft Snipping Tool version that supports `ms-screenclip` 1.2 results
+
+See the [verification notes](验证记录.md) (Chinese) for tested environments and known limits. Local installers are unsigned, so SmartScreen may warn on first run.
+
+## Building from source
+
+Requires stable Rust for Windows x64, `rc.exe` from the Windows SDK, and Unicode NSIS 3. The MSVC toolchain needs the C++ build tools; the GNU toolchain needs MinGW binutils. With the tools on PATH, run in PowerShell:
+
+```powershell
+./build.ps1
+```
+
+The script runs tests, builds Release, and writes the installer to `dist/`. After replacing the icon PNG, run `./assets/icon.ps1` to regenerate the ICO.
+
+| Source | Responsibility |
 | --- | --- |
-| [panel.rs](src/panel.rs) | 安装、更新、卸载、托盘、快捷键与提示面板 |
-| [main.rs](src/main.rs) | 消息循环、托盘、单实例与定时调度 |
-| [capture.rs](src/capture.rs) | 原生截图请求、结果校验和剪贴板写入 |
-| [lifetime.rs](src/lifetime.rs) | 文件创建、归属核验、删除重试与恢复 |
-| [settings.rs](src/settings.rs) | 全局快捷键与登录启动设置 |
-| [installer.nsi](installer.nsi) | 安装、更新与卸载 |
-
-
+| [main.rs](src/main.rs) | Message loop, tray, single instance, timers |
+| [capture.rs](src/capture.rs) | Native capture request, result validation, clipboard |
+| [lifetime.rs](src/lifetime.rs) | File creation, ownership checks, delete retries, recovery |
+| [settings.rs](src/settings.rs) | Global hotkey and sign-in startup |
+| [panel.rs](src/panel.rs) | Installer, updater, uninstaller, tray, hotkey and notice panels |
+| [installer.nsi](installer.nsi) | Install, update and uninstall script |

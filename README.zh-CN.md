@@ -1,0 +1,86 @@
+<div align="center">
+
+<img src="assets/Fadely.png" width="96" alt="Fadely">
+
+# Fadely
+
+**Capture. Paste. Disappear.**
+
+Windows 11 临时截图工具：截图进剪贴板，文件 60 秒后自动删除。
+
+[English](README.md) · 简体中文
+
+[![下载](https://img.shields.io/badge/下载-v1.1.1_x64-0078D4?logo=windows11)](dist/Fadely-1.1.1-x64-Setup.exe)
+![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
+![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
+
+</div>
+
+---
+
+## 特性
+
+- **系统原生截图**：调用 Windows 自带的截图界面，结果直接复制到剪贴板。
+- **自动清理**：在系统「屏幕截图」目录保存一份 PNG，60 秒后自动删除。
+- **不干扰原有截图**：普通 Windows 截图照常工作，Fadely 只管理自己创建的文件。
+- **安静**：没有主窗口，只有托盘图标；不扫描文件，不监听剪贴板历史，不联网。
+- **跟随系统主题**：安装、卸载和托盘面板自动适配浅色和深色模式。
+
+## 界面
+
+<p align="center">
+  <img src="docs/install.png" width="48%" alt="安装窗口">
+  <img src="docs/tray.png" width="48%" alt="托盘面板">
+</p>
+
+## 快速上手
+
+1. 下载并运行 [安装包](dist/Fadely-1.1.1-x64-Setup.exe)。按当前用户安装，默认开机自启，可在安装时关闭。
+2. 按 **Shift + S** 框选，或从托盘菜单选「临时截图」。按 Esc 取消。
+3. 按 **Ctrl + V** 粘贴截图。
+4. 想保留图片？在 60 秒内对文件改名、移动或编辑保存即可。复制一份也行，但原件仍会到期删除。
+
+> [!TIP]
+> Shift + S 会占用输入大写 S 的组合键。经常输入英文的话，建议在托盘中换成 Ctrl + Alt + S 等未占用的组合键。
+
+左键或右键点击托盘图标可修改快捷键、开关自启或退出。修改快捷键时直接按下新组合即可保存，Esc 取消。托盘面板支持方向键、Tab、Enter 和 Esc 操作。更新会保留快捷键和自启设置。卸载入口在「设置 → 应用 → 安装的应用」。
+
+## 删除机制
+
+<details>
+<summary>Fadely 如何确保只删除自己的文件</summary>
+
+- 每张图片单独计时。到期时只检查登记过的原路径，在同一个独占文件句柄上核对文件 ID、时间戳和 SHA-256，匹配后直接删除（不经过回收站）。无法核实身份时保留文件。
+- 文件被占用会重试。主动退出时立即尝试清除，仍被占用的留到下次启动。异常中断后会重新加载记录，按原期限处理。休眠时间计入 60 秒。
+- 临时记录位于 `%LOCALAPPDATA%\Fadely\Pending`，只含文件名、过期时间和校验信息。若退出时仍有文件被占用，卸载后将没有程序继续清理它们。
+
+</details>
+
+> [!IMPORTANT]
+> 清理范围仅限本机受管文件。剪贴板、Win + V 历史、已粘贴的内容及云端副本不受 Fadely 管理。若截图目录开启了云同步，文件可能在删除前已上传。
+
+## 系统要求
+
+- 新版 Windows 11 x64
+- 支持 `ms-screenclip` 1.2 返回结果的微软截图工具
+
+已验证的环境和限制见[验证记录](验证记录.md)。本地安装包未签名，首次运行可能出现 SmartScreen 提示。
+
+## 从源码构建
+
+需要 Windows x64 Rust 稳定版、Windows SDK 的 `rc.exe` 和 Unicode NSIS 3。MSVC 工具链需要 C++ 构建工具，GNU 工具链需要 MinGW binutils。将工具加入 PATH 后在 PowerShell 中运行：
+
+```powershell
+./build.ps1
+```
+
+脚本会运行测试、构建 Release，并将安装包写入 `dist/`。更换图标 PNG 后运行 `./assets/icon.ps1` 重新生成 ICO。
+
+| 源码 | 职责 |
+| --- | --- |
+| [main.rs](src/main.rs) | 消息循环、托盘、单实例与定时调度 |
+| [capture.rs](src/capture.rs) | 原生截图请求、结果校验和剪贴板写入 |
+| [lifetime.rs](src/lifetime.rs) | 文件创建、归属核验、删除重试与恢复 |
+| [settings.rs](src/settings.rs) | 全局快捷键与登录启动设置 |
+| [panel.rs](src/panel.rs) | 安装、更新、卸载、托盘、快捷键与提示面板 |
+| [installer.nsi](installer.nsi) | 安装、更新与卸载脚本 |
