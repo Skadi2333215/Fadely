@@ -50,7 +50,7 @@ Left- or right-click the tray icon to change the shortcut, set how long files ar
 <details>
 <summary>How Fadely makes sure it only deletes its own files</summary>
 
-- Each image has its own timer. On expiry, Fadely checks only the registered original path and verifies file ID, timestamps and SHA-256 on a single exclusive handle. If they match, the file is deleted directly (not sent to the Recycle Bin). If identity can't be verified, the file is kept.
+- Each image has its own timer. On expiry, Fadely checks only the registered original path and verifies file ID, creation/write times and SHA-256 on a single exclusive handle. If they match, the file is deleted directly (not sent to the Recycle Bin). Viewing the image or other metadata-only changes won't cancel cleanup. If identity can't be verified, the file is kept.
 - Locked files are retried. On exit, Fadely tries to clean up immediately; files still locked are handled on next launch. After a crash, saved records are reloaded and the original deadlines apply. Time spent in sleep counts toward the retention time.
 - Pending records live in `%LOCALAPPDATA%\Fadely\Pending` and contain only file names, expiry times and checksums. If files are still locked when you quit and then uninstall, nothing will clean them up.
 

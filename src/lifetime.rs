@@ -56,12 +56,11 @@ fn stamp(file: &File) -> io::Result<String> {
     let mut digest = Sha256::new();
     io::copy(&mut &*file, &mut digest)?;
     Ok(format!(
-        "{}:{:x?}:{}:{}:{}:{:x}",
+        "{}:{:x?}:{}:{}:{:x}",
         id.VolumeSerialNumber,
         id.FileId.Identifier,
         info.CreationTime,
         info.LastWriteTime,
-        info.ChangeTime,
         digest.finalize()
     ))
 }
@@ -311,6 +310,52 @@ mod tests {
         assert_eq!(r.attempt(false).unwrap(), Outcome::Keep);
         assert_eq!(fs::read(&r.path).unwrap(), b"edited");
         finish(d, &[&r.path]);
+    }
+    #[test]
+    fn metadata_change_does_not_cancel_lifetime() {
+        let d = sandbox();
+        let r = sample(&d, 0);
+        let f = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
+            .open(&r.path)
+            .unwrap();
+        let mut info = FILE_BASIC_INFO::default();
+        unsafe {
+            GetFileInformationByHandleEx(
+                handle(&f),
+                FileBasicInfo,
+                (&mut info as *mut FILE_BASIC_INFO).cast(),
+                size_of_val(&info) as u32,
+            )
+            .unwrap();
+        }
+        let old_change_time = info.ChangeTime;
+        info.FileAttributes |= FILE_ATTRIBUTE_HIDDEN.0;
+        unsafe {
+            SetFileInformationByHandle(
+                handle(&f),
+                FileBasicInfo,
+                (&info as *const FILE_BASIC_INFO).cast(),
+                size_of_val(&info) as u32,
+            )
+            .unwrap();
+        }
+        let mut updated = FILE_BASIC_INFO::default();
+        unsafe {
+            GetFileInformationByHandleEx(
+                handle(&f),
+                FileBasicInfo,
+                (&mut updated as *mut FILE_BASIC_INFO).cast(),
+                size_of_val(&updated) as u32,
+            )
+            .unwrap();
+        }
+        assert_ne!(updated.ChangeTime, old_change_time);
+        drop(f);
+        assert_eq!(r.attempt(false).unwrap(), Outcome::Deleted);
+        finish(d, &[]);
     }
     #[test]
     fn busy_retry_rechecks_edits() {
