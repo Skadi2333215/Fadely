@@ -3,6 +3,7 @@ mod capture;
 mod lifetime;
 mod panel;
 mod settings;
+mod update;
 use panel::{show, Choice, Page};
 
 use capture::Capture;
@@ -167,7 +168,7 @@ unsafe fn run() -> windows::core::Result<()> {
     restore(hwnd);
     sweep(hwnd, false);
     let mut key = Key::load();
-    let mut id = 1;
+    let id = 1;
     let mut registered = key.register(hwnd, id);
     if !registered {
         warn(&format!(
@@ -218,26 +219,29 @@ unsafe fn run() -> windows::core::Result<()> {
                 }
             }
             2 => {
-                if let Choice::Key(new) = show(Page::Shortcut(key.label())) {
-                    if new == key && registered {
-                        continue;
-                    }
-                    let other = 3 - id;
-                    if !new.register(hwnd, other) {
-                        warn("该快捷键不可用，请换一个组合。");
+                // Release the current hotkey so the dialog can receive it as a key press.
+                if registered {
+                    UnregisterHotKey(hwnd, id);
+                }
+                let choice = show(Page::Shortcut(key.label()));
+                registered = false;
+                if let Choice::Key(new) = choice {
+                    if !new.register(hwnd, id) {
+                        warn(&format!("{} 不可用，请换一个组合。", new.label()));
                     } else if new.save().is_err() {
-                        UnregisterHotKey(hwnd, other);
+                        UnregisterHotKey(hwnd, id);
                         warn("无法保存快捷键，已保留原设置。");
                     } else {
-                        if registered {
-                            UnregisterHotKey(hwnd, id);
-                        }
                         registered = true;
-                        id = other;
                         key = new;
                     }
                 }
+                if !registered {
+                    registered = key.register(hwnd, id);
+                }
             }
+            8 => update::check(),
+            10 => warn("无法保存保留时长设置。"),
             5 => warn("无法更改开机自启设置。"),
             4 => break,
             _ => {}

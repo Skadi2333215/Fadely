@@ -16,7 +16,7 @@ try {
     New-Item -ItemType Directory -Force dist | Out-Null
     makensis.exe /INPUTCHARSET UTF8 /V2 installer.nsi
     if($LASTEXITCODE){throw 'Packaging failed'}
-    Get-FileHash dist/Fadely-1.1.1-x64-Setup.exe
+    Get-FileHash dist/Fadely-1.2.0-x64-Setup.exe
 } finally { Pop-Location }
 
 

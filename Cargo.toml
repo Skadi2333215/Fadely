@@ -1,6 +1,6 @@
 [package]
 name = "Fadely"
-version = "1.1.1"
+version = "1.2.0"
 edition = "2021"
 license = "MIT"
 
@@ -10,7 +10,8 @@ windows = { version = "=0.62.2", features = [
  "Foundation_Collections", "System", "Win32_Storage_FileSystem", "Storage_Streams",
  "ApplicationModel_DataTransfer", "Win32_System_WinRT", "Win32_UI_Shell",
  "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse",
- "Win32_System_DataExchange", "Win32_System_Com", "Win32_Graphics_Gdi"
+ "Win32_System_DataExchange", "Win32_System_Com", "Win32_Graphics_Gdi",
+ "Web_Http", "Web_Http_Headers"
 ] }
 
 windows-future = "0.3"

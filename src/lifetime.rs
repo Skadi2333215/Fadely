@@ -219,7 +219,7 @@ impl Queue {
         let name = format!("Fadely-{:?}", windows::core::GUID::new()?);
         let path = folder()?.join(format!("{name}.png"));
         let journal = self.dir.join(format!("{name}.pending"));
-        let record = Record::create(path, bytes, 60_000)?;
+        let record = Record::create(path, bytes, crate::settings::lifetime() as u128 * 1000)?;
         if let Err(e) = record.save(&journal) {
             let _ = record.attempt(true);
             return Err(e);
@@ -236,7 +236,7 @@ impl Queue {
                     let _ = fs::remove_file(j);
                     return false;
                 }
-                Ok(Outcome::Early) => r.expiry.saturating_sub(now()).clamp(1, 60_000) as u32,
+                Ok(Outcome::Early) => r.expiry.saturating_sub(now()).clamp(1, 600_000) as u32,
                 other => {
                     if exit {
                         let _ = fs::rename(&*j, j.with_extension("due"));

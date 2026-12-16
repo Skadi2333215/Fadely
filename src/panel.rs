@@ -21,6 +21,7 @@ struct Panel {
     dpi: i32,
     dark: bool,
     startup: bool,
+    lifetime: u32,
     hover: i32,
     focus: i32,
     down: i32,
@@ -33,7 +34,7 @@ fn rgb(hex: u32) -> u32 {
 impl Panel {
     fn size(&self) -> (i32, i32) {
         match self.page {
-            Page::Tray(_) => (300, 254),
+            Page::Tray(_) => (300, 342),
             Page::Shortcut(_) => (410, 274),
             Page::Warning(_) => (438, 260),
             _ => (448, 318),
@@ -55,7 +56,9 @@ impl Panel {
                 66..=107 => 1,
                 110..=151 => 2,
                 154..=195 => 3,
-                205..=246 => 4,
+                198..=239 => 7,
+                242..=283 => 8,
+                293..=334 => 4,
                 _ => 0,
             };
         }
@@ -79,7 +82,7 @@ impl Panel {
     }
     fn tab(&mut self, back: bool) {
         let ids: &[i32] = match self.page {
-            Page::Tray(_) => &[1, 2, 3, 4],
+            Page::Tray(_) => &[1, 2, 3, 7, 8, 4],
             Page::Install => &[3, 2, 1],
             Page::Update | Page::Remove => &[2, 1],
             _ => &[1],
@@ -255,7 +258,9 @@ impl Paint<'_> {
                 (1, 66, "\u{e000}\u{e722}", "临时截图"),
                 (2, 110, "\u{e000}\u{e765}", "修改快捷键"),
                 (3, 154, "\u{e000}\u{e768}", "开机自启"),
-                (4, 205, "\u{e000}\u{e7e8}", "退出 Fadely"),
+                (7, 198, "\u{e000}\u{e916}", "保留时长"),
+                (8, 242, "\u{e000}\u{e895}", "检查更新"),
+                (4, 293, "\u{e000}\u{e7e8}", "退出 Fadely"),
             ] {
                 if active(id) {
                     self.block(10, y, w - 20, 42, 8, hover);
@@ -286,10 +291,32 @@ impl Paint<'_> {
                         DT_CENTER,
                     ),
                     3 => self.toggle(240, y + 10),
+                    7 => self.text(
+                        &settings::lifetime_label(p.lifetime),
+                        150,
+                        y,
+                        129,
+                        42,
+                        13,
+                        true,
+                        blue,
+                        DT_RIGHT,
+                    ),
+                    8 => self.text(
+                        concat!("v", env!("CARGO_PKG_VERSION")),
+                        150,
+                        y,
+                        129,
+                        42,
+                        13,
+                        false,
+                        muted,
+                        DT_RIGHT,
+                    ),
                     _ => {}
                 }
             }
-            self.block(16, 200, w - 32, 1, 0, line);
+            self.block(16, 288, w - 32, 1, 0, line);
             return;
         }
         self.icon(26, 23, 46);
@@ -320,11 +347,11 @@ impl Paint<'_> {
             DT_CENTER,
         );
         let (title,body,button)=match &p.page{
- Page::Install=>("安装 Fadely","按 Shift + S 截图，文件将在 60 秒后自动删除。\n此组合键会占用大写 S，可在系统托盘中修改。","安装并启动"),
+ Page::Install=>("安装 Fadely","按 Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。","安装并启动"),
  Page::Update=>("更新 Fadely","将保留你的快捷键和开机自启设置。\n更新前会退出旧版，并清理尚未到期的临时截图。","更新并启动"),
  Page::Remove=>("卸载 Fadely？","将退出应用，清理临时截图、快捷键和自启设置。\n已改名、移动或编辑的图片会保留，剪贴板不受影响。","确认卸载"),
  Page::Warning(s)=>("操作未完成",s.as_str(),"知道了"),
- Page::Shortcut(_)=>("按下新的快捷键","使用修饰键搭配字母或数字，也可以单按 F1–F12。","取消"),
+ Page::Shortcut(_)=>("按下新的快捷键","修饰键加任意键，或单按 F1–F24、PrintScreen。Esc 取消。","取消"),
  _=>unreachable!()};
         self.text(title, 26, 88, w - 52, 36, 22, true, fg, 0);
         for (i, s) in body.lines().enumerate() {
@@ -482,6 +509,7 @@ pub unsafe fn show(page: Page) -> Choice {
         dpi: 96,
         dark,
         startup: start,
+        lifetime: settings::lifetime(),
         hover: 0,
         focus: 0,
         down: 0,
@@ -618,6 +646,15 @@ pub unsafe fn show(page: Page) -> Choice {
                     0
                 }
             }
+            // PrintScreen only produces key-up messages.
+            WM_KEYUP | WM_SYSKEYUP
+                if m.wParam == VK_SNAPSHOT as usize && matches!(p.page, Page::Shortcut(_)) =>
+            {
+                if let Some(v) = Key::pressed(VK_SNAPSHOT as u32) {
+                    break Choice::Key(v);
+                }
+                continue;
+            }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let k = m.wParam as u32;
                 if k == 27 || (k == VK_F4 as u32 && GetKeyState(VK_MENU as i32) < 0) {
@@ -654,6 +691,14 @@ pub unsafe fn show(page: Page) -> Choice {
                 break Choice::Action(5);
             }
             p.startup = !p.startup;
+        } else if action == 7 {
+            let all = settings::LIFETIMES;
+            let i = all.iter().position(|v| *v == p.lifetime).unwrap_or(0);
+            let next = all[(i + 1) % all.len()];
+            if settings::set_lifetime(next).is_err() {
+                break Choice::Action(10);
+            }
+            p.lifetime = next;
         } else if action != 0 {
             if matches!(p.page, Page::Shortcut(_)) {
                 break Choice::Close;

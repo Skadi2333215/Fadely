@@ -23,6 +23,29 @@ pub fn set_startup(enabled: bool) -> io::Result<()> {
         key.delete_value("Fadely")
     }
 }
+/// Seconds a capture file is kept; cycled from the tray.
+pub const LIFETIMES: [u32; 6] = [15, 30, 60, 120, 300, 600];
+pub fn lifetime() -> u32 {
+    let v = user()
+        .open_subkey(PREF)
+        .and_then(|k| k.get_value::<u32, _>("Lifetime"))
+        .unwrap_or(60);
+    if LIFETIMES.contains(&v) {
+        v
+    } else {
+        60
+    }
+}
+pub fn set_lifetime(secs: u32) -> io::Result<()> {
+    user().create_subkey(PREF)?.0.set_value("Lifetime", &secs)
+}
+pub fn lifetime_label(secs: u32) -> String {
+    if secs < 60 {
+        format!("{secs} 秒")
+    } else {
+        format!("{} 分钟", secs / 60)
+    }
+}
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Key {
     mods: u32,
@@ -48,9 +71,12 @@ impl Key {
         }
     }
     fn valid(self) -> bool {
+        let modifier = matches!(self.vk, 16..=18 | 91 | 92 | 160..=165);
         self.mods < 16
-            && ((112..=123).contains(&self.vk)
-                || self.mods != 0 && matches!(self.vk,48..=57|65..=90))
+            && (8..=254).contains(&self.vk)
+            && !modifier
+            && self.vk != 27
+            && (self.mods != 0 || matches!(self.vk, 19 | 44 | 145 | 112..=135))
     }
     pub fn save(self) -> io::Result<()> {
         user()
@@ -86,10 +112,23 @@ impl Key {
                 names.push(n.to_string())
             }
         }
-        names.push(if self.vk >= 112 {
-            format!("F{}", self.vk - 111)
-        } else {
-            (self.vk as u8 as char).to_string()
+        names.push(match self.vk {
+            48..=57 | 65..=90 => (self.vk as u8 as char).to_string(),
+            112..=135 => format!("F{}", self.vk - 111),
+            44 => "PrintScreen".into(),
+            19 => "Pause".into(),
+            v => unsafe {
+                let extended = matches!(v, 33..=40 | 45 | 46 | 111 | 144);
+                let scan = MapVirtualKeyW(v, MAPVK_VK_TO_VSC) as i32;
+                let mut buf = [0u16; 32];
+                let lp = scan << 16 | (extended as i32) << 24;
+                let n = GetKeyNameTextW(lp, buf.as_mut_ptr(), 32);
+                if n > 0 {
+                    String::from_utf16_lossy(&buf[..n as usize])
+                } else {
+                    format!("Key {v}")
+                }
+            },
         });
         names.join(" + ")
     }
@@ -111,6 +150,9 @@ mod tests {
             "Shift + S"
         );
         assert!(!Key { mods: 0, vk: 65 }.valid());
+        assert!(Key { mods: 0, vk: 44 }.valid());
+        assert!(Key { mods: MOD_CONTROL, vk: 192 }.valid());
+        assert!(!Key { mods: MOD_CONTROL, vk: 16 }.valid());
         assert!(Key { mods: 0, vk: 120 }.valid());
         assert!(!Key { mods: 17, vk: 83 }.valid());
     }

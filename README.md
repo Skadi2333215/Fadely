@@ -6,11 +6,11 @@
 
 **Capture. Paste. Disappear.**
 
-Temporary screenshots for Windows 11: the image goes to your clipboard, and the file deletes itself after 60 seconds.
+Temporary screenshots for Windows 11: the image goes to your clipboard, and the file deletes itself after 60 seconds by default (adjustable from 15 seconds to 10 minutes).
 
 English · [简体中文](README.zh-CN.md)
 
-[![Download](https://img.shields.io/badge/Download-v1.1.1_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v1.2.0_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -21,7 +21,7 @@ English · [简体中文](README.zh-CN.md)
 ## Features
 
 - **Native capture**: uses the built-in Windows snipping UI and copies the result to the clipboard.
-- **Self-cleaning**: saves a PNG to the system Screenshots folder and deletes it after 60 seconds.
+- **Self-cleaning**: saves a PNG to the system Screenshots folder and deletes it after 60 seconds by default (adjustable from 15 seconds to 10 minutes).
 - **Leaves normal screenshots alone**: regular Windows screenshots work as before. Fadely only manages files it created.
 - **Quiet**: no main window, just a tray icon. No file scanning, no clipboard history monitoring, no network access.
 - **Follows system theme**: installer, uninstaller and tray panel adapt to light and dark mode.
@@ -38,12 +38,12 @@ English · [简体中文](README.zh-CN.md)
 1. Download and run the [installer](https://github.com/Skadi2333215/Fadely/releases/latest). It installs per user and starts at sign-in by default; you can turn that off during setup.
 2. Press **Shift + S** to select a region, or choose "Temporary screenshot" from the tray menu. Press Esc to cancel.
 3. Press **Ctrl + V** to paste.
-4. Want to keep it? Rename, move, or edit and save the file within 60 seconds. Copying also works, but the original still expires.
+4. Want to keep it? Rename, move, or edit and save the file before it expires. Copying also works, but the original still expires.
 
 > [!TIP]
 > Shift + S blocks typing a capital S. If you type a lot of English, switch to an unused combination such as Ctrl + Alt + S in the tray.
 
-Left- or right-click the tray icon to change the shortcut, toggle autostart, or quit. When changing the shortcut, press the new combination to save it, or Esc to cancel. The tray panel supports arrow keys, Tab, Enter and Esc. Updates keep your shortcut and autostart settings. Uninstall from Settings → Apps → Installed apps.
+Left- or right-click the tray icon to change the shortcut, set how long files are kept, toggle autostart, check for updates, or quit. When changing the shortcut, press the new combination to save it, or Esc to cancel. Any key works with a modifier; F1–F24, PrintScreen, Pause and Scroll Lock also work alone. The tray panel supports arrow keys, Tab, Enter and Esc. Updates keep your shortcut and autostart settings. Uninstall from Settings → Apps → Installed apps.
 
 ## How deletion works
 
@@ -51,7 +51,7 @@ Left- or right-click the tray icon to change the shortcut, toggle autostart, or 
 <summary>How Fadely makes sure it only deletes its own files</summary>
 
 - Each image has its own timer. On expiry, Fadely checks only the registered original path and verifies file ID, timestamps and SHA-256 on a single exclusive handle. If they match, the file is deleted directly (not sent to the Recycle Bin). If identity can't be verified, the file is kept.
-- Locked files are retried. On exit, Fadely tries to clean up immediately; files still locked are handled on next launch. After a crash, saved records are reloaded and the original deadlines apply. Time spent in sleep counts toward the 60 seconds.
+- Locked files are retried. On exit, Fadely tries to clean up immediately; files still locked are handled on next launch. After a crash, saved records are reloaded and the original deadlines apply. Time spent in sleep counts toward the retention time.
 - Pending records live in `%LOCALAPPDATA%\Fadely\Pending` and contain only file names, expiry times and checksums. If files are still locked when you quit and then uninstall, nothing will clean them up.
 
 </details>
