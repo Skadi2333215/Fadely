@@ -10,7 +10,7 @@ Temporary screenshots for Windows 11: the image goes to your clipboard, and the 
 
 English · [简体中文](README.zh-CN.md)
 
-[![Download](https://img.shields.io/badge/Download-v1.1.1_x64-0078D4?logo=windows11)](dist/Fadely-1.1.1-x64-Setup.exe)
+[![Download](https://img.shields.io/badge/Download-v1.1.1_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -35,7 +35,7 @@ English · [简体中文](README.zh-CN.md)
 
 ## Quick start
 
-1. Download and run the [installer](dist/Fadely-1.1.1-x64-Setup.exe). It installs per user and starts at sign-in by default; you can turn that off during setup.
+1. Download and run the [installer](https://github.com/Skadi2333215/Fadely/releases/latest). It installs per user and starts at sign-in by default; you can turn that off during setup.
 2. Press **Shift + S** to select a region, or choose "Temporary screenshot" from the tray menu. Press Esc to cancel.
 3. Press **Ctrl + V** to paste.
 4. Want to keep it? Rename, move, or edit and save the file within 60 seconds. Copying also works, but the original still expires.
@@ -84,3 +84,7 @@ The script runs tests, builds Release, and writes the installer to `dist/`. Afte
 | [settings.rs](src/settings.rs) | Global hotkey and sign-in startup |
 | [panel.rs](src/panel.rs) | Installer, updater, uninstaller, tray, hotkey and notice panels |
 | [installer.nsi](installer.nsi) | Install, update and uninstall script |
+
+## License
+
+[MIT](LICENSE)

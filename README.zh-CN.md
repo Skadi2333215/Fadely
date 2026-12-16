@@ -10,7 +10,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件 60 秒后自动删�
 
 [English](README.md) · 简体中文
 
-[![下载](https://img.shields.io/badge/下载-v1.1.1_x64-0078D4?logo=windows11)](dist/Fadely-1.1.1-x64-Setup.exe)
+[![下载](https://img.shields.io/badge/下载-v1.1.1_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -35,7 +35,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件 60 秒后自动删�
 
 ## 快速上手
 
-1. 下载并运行 [安装包](dist/Fadely-1.1.1-x64-Setup.exe)。按当前用户安装，默认开机自启，可在安装时关闭。
+1. 下载并运行 [安装包](https://github.com/Skadi2333215/Fadely/releases/latest)。按当前用户安装，默认开机自启，可在安装时关闭。
 2. 按 **Shift + S** 框选，或从托盘菜单选「临时截图」。按 Esc 取消。
 3. 按 **Ctrl + V** 粘贴截图。
 4. 想保留图片？在 60 秒内对文件改名、移动或编辑保存即可。复制一份也行，但原件仍会到期删除。
@@ -84,3 +84,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件 60 秒后自动删�
 | [settings.rs](src/settings.rs) | 全局快捷键与登录启动设置 |
 | [panel.rs](src/panel.rs) | 安装、更新、卸载、托盘、快捷键与提示面板 |
 | [installer.nsi](installer.nsi) | 安装、更新与卸载脚本 |
+
+## 许可证
+
+[MIT](LICENSE)
