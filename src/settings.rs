@@ -151,9 +151,21 @@ mod tests {
         );
         assert!(!Key { mods: 0, vk: 65 }.valid());
         assert!(Key { mods: 0, vk: 44 }.valid());
-        assert!(Key { mods: MOD_CONTROL, vk: 192 }.valid());
-        assert!(!Key { mods: MOD_CONTROL, vk: 16 }.valid());
-        assert!(!Key { mods: MOD_SHIFT, vk: 229 }.valid());
+        assert!(Key {
+            mods: MOD_CONTROL,
+            vk: 192
+        }
+        .valid());
+        assert!(!Key {
+            mods: MOD_CONTROL,
+            vk: 16
+        }
+        .valid());
+        assert!(!Key {
+            mods: MOD_SHIFT,
+            vk: 229
+        }
+        .valid());
         assert!(Key { mods: 0, vk: 120 }.valid());
         assert!(!Key { mods: 17, vk: 83 }.valid());
     }

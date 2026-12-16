@@ -7,8 +7,12 @@ fn latest() -> Result<String> {
     let client = HttpClient::new()?;
     let headers = client.DefaultRequestHeaders()?;
     headers.UserAgent()?.TryParseAdd(h!("Fadely"))?;
-    headers.Accept()?.TryParseAdd(h!("application/vnd.github+json"))?;
-    let body = client.GetStringAsync(&Uri::CreateUri(&HSTRING::from(API))?)?.join()?;
+    headers
+        .Accept()?
+        .TryParseAdd(h!("application/vnd.github+json"))?;
+    let body = client
+        .GetStringAsync(&Uri::CreateUri(&HSTRING::from(API))?)?
+        .join()?;
     tag(&body.to_string()).ok_or_else(|| Error::from_hresult(windows::Win32::Foundation::E_FAIL))
 }
 fn tag(json: &str) -> Option<String> {
@@ -39,7 +43,10 @@ mod tests {
     use super::*;
     #[test]
     fn versions() {
-        assert_eq!(tag(r#"{"url":"x","tag_name":"v1.2.0","name":"y"}"#).unwrap(), "1.2.0");
+        assert_eq!(
+            tag(r#"{"url":"x","tag_name":"v1.2.0","name":"y"}"#).unwrap(),
+            "1.2.0"
+        );
         assert!(parse("1.10.0") > parse("1.9.3"));
     }
 }

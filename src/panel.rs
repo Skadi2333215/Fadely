@@ -22,6 +22,7 @@ struct Panel {
     dark: bool,
     startup: bool,
     lifetime: u32,
+    picked: Option<Key>,
     hover: i32,
     focus: i32,
     down: i32,
@@ -72,9 +73,7 @@ impl Panel {
             if (width - 156..width - 26).contains(&x) {
                 return 1;
             }
-            if !matches!(self.page, Page::Shortcut(_) | Page::Warning(_))
-                && (width - 258..width - 166).contains(&x)
-            {
+            if !matches!(self.page, Page::Warning(_)) && (width - 258..width - 166).contains(&x) {
                 return 2;
             }
         }
@@ -351,7 +350,7 @@ impl Paint<'_> {
  Page::Update=>("更新 Fadely","将保留你的快捷键和开机自启设置。\n更新前会退出旧版，并清理尚未到期的临时截图。","更新并启动"),
  Page::Remove=>("卸载 Fadely？","将退出应用，清理临时截图、快捷键和自启设置。\n已改名、移动或编辑的图片会保留，剪贴板不受影响。","确认卸载"),
  Page::Warning(s)=>("操作未完成",s.as_str(),"知道了"),
- Page::Shortcut(_)=>("按下新的快捷键","修饰键加任意键，或单按 F1–F24、PrintScreen。Esc 取消。","取消"),
+ Page::Shortcut(_)=>("按下新的快捷键","修饰键加任意键，或单按 F1–F24、PrintScreen。","确认"),
  _=>unreachable!()};
         self.text(title, 26, 88, w - 52, 36, 22, true, fg, 0);
         for (i, s) in body.lines().enumerate() {
@@ -389,8 +388,12 @@ impl Paint<'_> {
                 self.toggle(w - 77, 205);
             }
             Page::Shortcut(k) => {
+                let (label, key) = match p.picked {
+                    Some(v) => ("新的", v.label()),
+                    None => ("当前", k.clone()),
+                };
                 self.text(
-                    &format!("当前    {k}"),
+                    &format!("{label}    {key}"),
                     27,
                     164,
                     w - 54,
@@ -416,18 +419,20 @@ impl Paint<'_> {
             }
             _ => {}
         }
-        if !matches!(p.page, Page::Shortcut(_) | Page::Warning(_)) {
-            self.text(
-                concat!("v", env!("CARGO_PKG_VERSION")),
-                27,
-                h - 66,
-                108,
-                42,
-                13,
-                false,
-                muted,
-                0,
-            );
+        if !matches!(p.page, Page::Warning(_)) {
+            if !matches!(p.page, Page::Shortcut(_)) {
+                self.text(
+                    concat!("v", env!("CARGO_PKG_VERSION")),
+                    27,
+                    h - 66,
+                    108,
+                    42,
+                    13,
+                    false,
+                    muted,
+                    0,
+                );
+            }
             self.block(
                 w - 258,
                 h - 66,
@@ -510,6 +515,7 @@ pub unsafe fn show(page: Page) -> Choice {
         dark,
         startup: start,
         lifetime: settings::lifetime(),
+        picked: None,
         hover: 0,
         focus: 0,
         down: 0,
@@ -651,9 +657,9 @@ pub unsafe fn show(page: Page) -> Choice {
                 if m.wParam == VK_SNAPSHOT as usize && matches!(p.page, Page::Shortcut(_)) =>
             {
                 if let Some(v) = Key::pressed(VK_SNAPSHOT as u32) {
-                    break Choice::Key(v);
+                    p.picked = Some(v);
                 }
-                continue;
+                0
             }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let k = m.wParam as u32;
@@ -668,20 +674,28 @@ pub unsafe fn show(page: Page) -> Choice {
                     } else {
                         k
                     };
-                    if let Some(v) = Key::pressed(k) {
-                        break Choice::Key(v);
-                    }
-                    continue;
-                }
-                match k {
-                    9 | 37..=40 => {
-                        p.tab(k == 37 || k == 38 || (k == 9 && GetKeyState(VK_SHIFT as i32) < 0));
-                        p.hover = 0;
+                    let plain_enter = k == 13 && Key::pressed(k).is_none();
+                    if plain_enter {
+                        1
+                    } else if let Some(v) = Key::pressed(k) {
+                        p.picked = Some(v);
                         0
+                    } else {
+                        continue;
                     }
-                    13 | 32 if p.focus != 0 => p.focus,
-                    13 if !matches!(p.page, Page::Remove) => 1,
-                    _ => 0,
+                } else {
+                    match k {
+                        9 | 37..=40 => {
+                            p.tab(
+                                k == 37 || k == 38 || (k == 9 && GetKeyState(VK_SHIFT as i32) < 0),
+                            );
+                            p.hover = 0;
+                            0
+                        }
+                        13 | 32 if p.focus != 0 => p.focus,
+                        13 if !matches!(p.page, Page::Remove) => 1,
+                        _ => 0,
+                    }
                 }
             }
             _ => {
@@ -708,7 +722,10 @@ pub unsafe fn show(page: Page) -> Choice {
             p.lifetime = next;
         } else if action != 0 {
             if matches!(p.page, Page::Shortcut(_)) {
-                break Choice::Close;
+                break match p.picked {
+                    Some(v) => Choice::Key(v),
+                    None => Choice::Close,
+                };
             }
             break Choice::Action(if matches!(p.page, Page::Install) && !p.startup {
                 6
