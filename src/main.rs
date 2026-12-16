@@ -174,6 +174,10 @@ unsafe fn run() -> windows::core::Result<()> {
         return Ok(());
     }
     notify::register();
+    // Older versions wrote the autostart entry without --startup.
+    if settings::startup() {
+        let _ = settings::set_startup(true);
+    }
     let queue = Queue::open(local().join(r"Fadely\Pending"))?;
     FILES.with(|c| c.replace(Some(queue)));
     TASKBAR.store(
@@ -194,6 +198,10 @@ unsafe fn run() -> windows::core::Result<()> {
             "{} 已被占用，请从托盘菜单修改快捷键。",
             key.label()
         ));
+    }
+    // Confirm a manual launch; stay quiet when started at Windows sign-in.
+    if registered && std::env::args().nth(1).as_deref() != Some("--startup") {
+        let _ = notify::started(&key.label());
     }
     let mut request: Option<Capture> = None;
     let mut msg = MSG::default();

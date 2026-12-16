@@ -17,7 +17,7 @@ pub fn set_startup(enabled: bool) -> io::Result<()> {
     if enabled {
         key.set_value(
             "Fadely",
-            &format!("\"{}\"", std::env::current_exe()?.display()),
+            &format!("\"{}\" --startup", std::env::current_exe()?.display()),
         )
     } else {
         key.delete_value("Fadely")

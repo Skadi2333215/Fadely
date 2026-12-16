@@ -31,6 +31,7 @@ struct Panel {
 }
 const CLASS_NAME: *const u16 = w!("Fadely.Panel");
 const DISMISS: u32 = WM_APP + 50;
+const SCALE: f32 = 0.86;
 fn rgb(hex: u32) -> u32 {
     hex.swap_bytes() >> 8
 }
@@ -43,8 +44,16 @@ impl Panel {
             _ => (448, 318),
         }
     }
+    /// Layout units are authored at a larger size; SCALE brings them to Windows 11 menu density.
+    fn pf(&self, n: i32) -> f32 {
+        self.dpi as f32 * n as f32 * SCALE / 96.0
+    }
     fn px(&self, n: i32) -> i32 {
-        (self.dpi * n + 48) / 96
+        self.pf(n).round() as i32
+    }
+    /// Device pixels back to layout units, for hit testing.
+    fn unit(&self, v: i32) -> i32 {
+        (v as f32 * 96.0 / (self.dpi as f32 * SCALE)) as i32
     }
     fn hit(&self, x: i32, y: i32) -> i32 {
         let (width, height) = self.size();
@@ -116,23 +125,34 @@ impl Paint<'_> {
             light
         }
     }
+    /// Anti-aliased filled rounded rectangle (GDI's RoundRect leaves jagged corners).
     unsafe fn block(&self, x: i32, y: i32, w: i32, h: i32, r: i32, c: u32) {
-        let a = |v| self.p.px(v);
-        let b = CreateSolidBrush(rgb(c));
-        let old = SelectObject(self.dc, b);
-        let pen = SelectObject(self.dc, GetStockObject(NULL_PEN));
-        RoundRect(
-            self.dc,
-            a(x),
-            a(y),
-            a(x + w) + 1,
-            a(y + h) + 1,
-            a(r * 2),
-            a(r * 2),
-        );
-        SelectObject(self.dc, pen);
-        SelectObject(self.dc, old);
-        DeleteObject(b);
+        use windows_sys::Win32::Graphics::GdiPlus::*;
+        let a = |v| self.p.pf(v);
+        let (x, y, w, h, d) = (a(x), a(y), a(w), a(h), a(r * 2).min(a(w)).min(a(h)));
+        let mut g = null_mut();
+        if GdipCreateFromHDC(self.dc, &mut g) != 0 {
+            return;
+        }
+        GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+        GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+        let mut brush = null_mut();
+        GdipCreateSolidFill(0xff00_0000 | c, &mut brush);
+        if d < 1.0 {
+            GdipFillRectangle(g, brush.cast(), x, y, w, h);
+        } else {
+            let mut path = null_mut();
+            GdipCreatePath(FillModeAlternate, &mut path);
+            GdipAddPathArc(path, x, y, d, d, 180.0, 90.0);
+            GdipAddPathArc(path, x + w - d, y, d, d, 270.0, 90.0);
+            GdipAddPathArc(path, x + w - d, y + h - d, d, d, 0.0, 90.0);
+            GdipAddPathArc(path, x, y + h - d, d, d, 90.0, 90.0);
+            GdipClosePathFigure(path);
+            GdipFillPath(g, brush.cast(), path);
+            GdipDeletePath(path);
+        }
+        GdipDeleteBrush(brush.cast());
+        GdipDeleteGraphics(g);
     }
     unsafe fn text(
         &self,
@@ -509,6 +529,16 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, wp: usize, lp: isize)
     0
 }
 pub unsafe fn show(page: Page) -> Choice {
+    static GDIPLUS: std::sync::Once = std::sync::Once::new();
+    GDIPLUS.call_once(|| {
+        use windows_sys::Win32::Graphics::GdiPlus::*;
+        let input = GdiplusStartupInput {
+            GdiplusVersion: 1,
+            ..Default::default()
+        };
+        let mut token = 0;
+        GdiplusStartup(&mut token, &input, null_mut());
+    });
     let tray = matches!(page, Page::Tray(_));
     let dark = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
@@ -612,8 +642,8 @@ pub unsafe fn show(page: Page) -> Choice {
         }
         let hit = || {
             p.hit(
-                (m.lParam as i16 as i32) * 96 / p.dpi,
-                ((m.lParam >> 16) as i16 as i32) * 96 / p.dpi,
+                p.unit(m.lParam as i16 as i32),
+                p.unit((m.lParam >> 16) as i16 as i32),
             )
         };
         let action = match m.message {
