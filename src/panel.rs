@@ -661,6 +661,13 @@ pub unsafe fn show(page: Page) -> Choice {
                     break Choice::Close;
                 }
                 if matches!(p.page, Page::Shortcut(_)) {
+                    // An active IME reports VK_PROCESSKEY (229); recover the real key from the scan code.
+                    let k = if k == 229 {
+                        let scan = (m.lParam >> 16) as u32 & 0xff;
+                        MapVirtualKeyW(scan, MAPVK_VSC_TO_VK_EX)
+                    } else {
+                        k
+                    };
                     if let Some(v) = Key::pressed(k) {
                         break Choice::Key(v);
                     }
