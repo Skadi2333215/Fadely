@@ -10,7 +10,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 
 [English](README.md) · 简体中文
 
-[![下载](https://img.shields.io/badge/下载-v1.2.0_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![下载](https://img.shields.io/badge/下载-v1.2.1_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -43,7 +43,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 > [!TIP]
 > Shift + S 会占用输入大写 S 的组合键。经常输入英文的话，建议在托盘中换成 Ctrl + Alt + S 等未占用的组合键。
 
-左键或右键点击托盘图标可修改快捷键、调整保留时长、开关自启、检查更新或退出。修改快捷键时直接按下新组合即可保存，Esc 取消。修饰键可搭配任意键，F1–F24、PrintScreen、Pause、Scroll Lock 也可单独使用。托盘面板支持方向键、Tab、Enter 和 Esc 操作。更新会保留快捷键和自启设置。卸载入口在「设置 → 应用 → 安装的应用」。
+左键或右键点击托盘图标可修改快捷键、调整保留时长、开关截图通知、隐藏托盘图标、开关自启、检查更新或退出。修改快捷键时按下新组合后点「确认」保存，Esc 取消。修饰键可搭配任意键，F1–F24、PrintScreen、Pause、Scroll Lock 也可单独使用。托盘面板支持方向键、Tab、Enter 和 Esc 操作。更新会保留快捷键和自启设置。隐藏托盘图标后，从开始菜单再次启动 Fadely 即可打开菜单。卸载入口在「设置 → 应用 → 安装的应用」。
 
 ## 删除机制
 

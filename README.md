@@ -10,7 +10,7 @@ Temporary screenshots for Windows 11: the image goes to your clipboard, and the 
 
 English · [简体中文](README.zh-CN.md)
 
-[![Download](https://img.shields.io/badge/Download-v1.2.0_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v1.2.1_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -43,7 +43,7 @@ English · [简体中文](README.zh-CN.md)
 > [!TIP]
 > Shift + S blocks typing a capital S. If you type a lot of English, switch to an unused combination such as Ctrl + Alt + S in the tray.
 
-Left- or right-click the tray icon to change the shortcut, set how long files are kept, toggle autostart, check for updates, or quit. When changing the shortcut, press the new combination to save it, or Esc to cancel. Any key works with a modifier; F1–F24, PrintScreen, Pause and Scroll Lock also work alone. The tray panel supports arrow keys, Tab, Enter and Esc. Updates keep your shortcut and autostart settings. Uninstall from Settings → Apps → Installed apps.
+Left- or right-click the tray icon to change the shortcut, set how long files are kept, toggle capture notifications, hide the tray icon, toggle autostart, check for updates, or quit. When changing the shortcut, press the new combination and click Confirm to save it, or Esc to cancel. Any key works with a modifier; F1–F24, PrintScreen, Pause and Scroll Lock also work alone. The tray panel supports arrow keys, Tab, Enter and Esc. Updates keep your shortcut and autostart settings. If the tray icon is hidden, launch Fadely again from the Start menu to open the menu. Uninstall from Settings → Apps → Installed apps.
 
 ## How deletion works
 
