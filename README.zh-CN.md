@@ -10,7 +10,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 
 [English](README.md) · 简体中文
 
-[![下载](https://img.shields.io/badge/下载-v1.2.2_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![下载](https://img.shields.io/badge/下载-v1.2.3_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 

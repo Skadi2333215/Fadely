@@ -332,6 +332,7 @@ mod tests {
             .unwrap();
         }
         let old_change_time = info.ChangeTime;
+        info.ChangeTime += 10_000_000;
         info.FileAttributes |= FILE_ATTRIBUTE_HIDDEN.0;
         unsafe {
             SetFileInformationByHandle(

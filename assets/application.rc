@@ -10,9 +10,9 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "FileDescription", "Fadely"
-   VALUE "FileVersion", "1.2.2"
+   VALUE "FileVersion", "1.2.3"
    VALUE "ProductName", "Fadely"
-   VALUE "ProductVersion", "1.2.2"
+   VALUE "ProductVersion", "1.2.3"
    VALUE "OriginalFilename", "Fadely.exe"
   END
  END

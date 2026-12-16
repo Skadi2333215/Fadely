@@ -10,7 +10,7 @@ Temporary screenshots for Windows 11: the image goes to your clipboard, and the 
 
 English · [简体中文](README.zh-CN.md)
 
-[![Download](https://img.shields.io/badge/Download-v1.2.2_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v1.2.3_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
