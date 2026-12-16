@@ -147,6 +147,7 @@ Section "Uninstall"
   DeleteRegValue HKCU "${STARTUP}\Run32" "Fadely"
   DeleteRegKey HKCU "${ARP}"
   DeleteRegKey HKCU "Software\Fadely"
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\Skadi.Fadely"
   Call un.RemoveTray
   DeleteRegValue HKCU "${MUI}" "$INSTDIR\Fadely.exe.FriendlyAppName"
   DeleteRegValue HKCU "${MUI}" "$INSTDIR\Fadely.exe.ApplicationCompany"

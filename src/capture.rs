@@ -96,9 +96,14 @@ impl Capture {
         let saved = queue.add(&bytes);
         let copied = copy_png(&bytes);
         match (saved, copied) {
-            (Ok(_), Ok(_)) => Ok(()),
+            (Ok(path), Ok(_)) => {
+                if crate::settings::notify() {
+                    let _ = crate::notify::captured(&path, crate::settings::lifetime());
+                }
+                Ok(())
+            }
             (Ok(_), Err(_)) => {
-                Err("图片已保存到截图文件夹，剪贴板写入失败。文件仍会在 60 秒后删除。")
+                Err("图片已保存到截图文件夹，剪贴板写入失败。文件仍会按时自动删除。")
             }
             (Err(_), Ok(_)) => Err("图片已复制，但临时文件创建或登记失败。请检查截图文件夹。"),
             _ => Err("无法保存截图或写入剪贴板，请检查截图目录和剪贴板。"),

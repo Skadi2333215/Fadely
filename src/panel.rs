@@ -22,6 +22,8 @@ struct Panel {
     dark: bool,
     startup: bool,
     lifetime: u32,
+    notify: bool,
+    hidden: bool,
     picked: Option<Key>,
     hover: i32,
     focus: i32,
@@ -35,7 +37,7 @@ fn rgb(hex: u32) -> u32 {
 impl Panel {
     fn size(&self) -> (i32, i32) {
         match self.page {
-            Page::Tray(_) => (300, 342),
+            Page::Tray(_) => (300, 430),
             Page::Shortcut(_) => (410, 274),
             Page::Warning(_) => (438, 260),
             _ => (448, 318),
@@ -57,9 +59,11 @@ impl Panel {
                 66..=107 => 1,
                 110..=151 => 2,
                 154..=195 => 3,
-                198..=239 => 7,
-                242..=283 => 8,
-                293..=334 => 4,
+                198..=239 => 11,
+                242..=283 => 12,
+                286..=327 => 7,
+                330..=371 => 8,
+                381..=422 => 4,
                 _ => 0,
             };
         }
@@ -81,7 +85,7 @@ impl Panel {
     }
     fn tab(&mut self, back: bool) {
         let ids: &[i32] = match self.page {
-            Page::Tray(_) => &[1, 2, 3, 7, 8, 4],
+            Page::Tray(_) => &[1, 2, 3, 11, 12, 7, 8, 4],
             Page::Install => &[3, 2, 1],
             Page::Update | Page::Remove => &[2, 1],
             _ => &[1],
@@ -211,8 +215,7 @@ impl Paint<'_> {
             DI_NORMAL,
         );
     }
-    unsafe fn toggle(&self, x: i32, y: i32) {
-        let on = self.p.startup;
+    unsafe fn toggle(&self, x: i32, y: i32, on: bool) {
         self.block(
             x,
             y,
@@ -257,9 +260,11 @@ impl Paint<'_> {
                 (1, 66, "\u{e000}\u{e722}", "临时截图"),
                 (2, 110, "\u{e000}\u{e765}", "修改快捷键"),
                 (3, 154, "\u{e000}\u{e768}", "开机自启"),
-                (7, 198, "\u{e000}\u{e916}", "保留时长"),
-                (8, 242, "\u{e000}\u{e895}", "检查更新"),
-                (4, 293, "\u{e000}\u{e7e8}", "退出 Fadely"),
+                (11, 198, "\u{e000}\u{ea8f}", "截图通知"),
+                (12, 242, "\u{e000}\u{ed1a}", "隐藏托盘图标"),
+                (7, 286, "\u{e000}\u{e916}", "保留时长"),
+                (8, 330, "\u{e000}\u{e895}", "检查更新"),
+                (4, 381, "\u{e000}\u{e7e8}", "退出 Fadely"),
             ] {
                 if active(id) {
                     self.block(10, y, w - 20, 42, 8, hover);
@@ -289,7 +294,9 @@ impl Paint<'_> {
                         muted,
                         DT_CENTER,
                     ),
-                    3 => self.toggle(240, y + 10),
+                    3 => self.toggle(240, y + 10, p.startup),
+                    11 => self.toggle(240, y + 10, p.notify),
+                    12 => self.toggle(240, y + 10, p.hidden),
                     7 => self.text(
                         &settings::lifetime_label(p.lifetime),
                         150,
@@ -315,7 +322,7 @@ impl Paint<'_> {
                     _ => {}
                 }
             }
-            self.block(16, 288, w - 32, 1, 0, line);
+            self.block(16, 376, w - 32, 1, 0, line);
             return;
         }
         self.icon(26, 23, 46);
@@ -385,7 +392,7 @@ impl Paint<'_> {
                     },
                 );
                 self.text("登录 Windows 时启动", 38, 193, 300, 46, 14, false, fg, 0);
-                self.toggle(w - 77, 205);
+                self.toggle(w - 77, 205, p.startup);
             }
             Page::Shortcut(k) => {
                 let (label, key) = match p.picked {
@@ -515,6 +522,8 @@ pub unsafe fn show(page: Page) -> Choice {
         dark,
         startup: start,
         lifetime: settings::lifetime(),
+        notify: settings::notify(),
+        hidden: settings::hidden(),
         picked: None,
         hover: 0,
         focus: 0,
@@ -712,6 +721,17 @@ pub unsafe fn show(page: Page) -> Choice {
                 break Choice::Action(5);
             }
             p.startup = !p.startup;
+        } else if action == 11 {
+            if settings::set_flag("Notify", !p.notify).is_err() {
+                break Choice::Action(10);
+            }
+            p.notify = !p.notify;
+        } else if action == 12 {
+            // Hiding takes effect in the main loop, which also explains how to reopen.
+            if settings::set_flag("HideTray", !p.hidden).is_err() {
+                break Choice::Action(10);
+            }
+            break Choice::Action(12);
         } else if action == 7 {
             let all = settings::LIFETIMES;
             let i = all.iter().position(|v| *v == p.lifetime).unwrap_or(0);

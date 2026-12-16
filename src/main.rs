@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod capture;
 mod lifetime;
+mod notify;
 mod panel;
 mod settings;
 mod update;
@@ -32,6 +33,7 @@ const CHECK: usize = 1;
 const IMAGE: usize = 2;
 const RESTORE: usize = 3;
 static TASKBAR: AtomicU32 = AtomicU32::new(0);
+static REOPEN: AtomicU32 = AtomicU32::new(0);
 thread_local! {static FILES:RefCell<Option<Queue>>=const{RefCell::new(None)};}
 fn local() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
@@ -78,7 +80,10 @@ unsafe fn tray(hwnd: HWND, action: u32) -> bool {
     Shell_NotifyIconW(action, &n) != 0
 }
 unsafe fn restore(hwnd: HWND) {
-    if tray(hwnd, NIM_ADD) || tray(hwnd, NIM_MODIFY) {
+    if settings::hidden() {
+        tray(hwnd, NIM_DELETE);
+        KillTimer(hwnd, RESTORE);
+    } else if tray(hwnd, NIM_ADD) || tray(hwnd, NIM_MODIFY) {
         KillTimer(hwnd, RESTORE);
     } else {
         SetTimer(hwnd, RESTORE, 5000, None);
@@ -103,6 +108,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: usize, lparam: isiz
         }
         WM_ENDSESSION if wparam != 0 => sweep(hwnd, true),
         _ if msg != 0 && msg == TASKBAR.load(Ordering::Relaxed) => restore(hwnd),
+        // A second launch asks the running instance to open its menu.
+        _ if msg != 0 && msg == REOPEN.load(Ordering::Relaxed) => {
+            PostMessageW(hwnd, COMMAND, 0, 0);
+        }
         _ => return DefWindowProcW(hwnd, msg, wparam, lparam),
     }
     0
@@ -151,10 +160,20 @@ unsafe fn run() -> windows::core::Result<()> {
             _ => 1,
         })
     }
+    let reopen = RegisterWindowMessageW(w!("Fadely.Reopen.1"));
+    REOPEN.store(reopen, Ordering::Relaxed);
     let mutex = CreateMutexW(null(), 0, w!("Local\\Fadely.Tray.1"));
     if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+        let other = FindWindowW(CLASS, null());
+        if !other.is_null() && reopen != 0 {
+            let mut pid = 0;
+            GetWindowThreadProcessId(other, &mut pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(other, reopen, 0, 0);
+        }
         return Ok(());
     }
+    notify::register();
     let queue = Queue::open(local().join(r"Fadely\Pending"))?;
     FILES.with(|c| c.replace(Some(queue)));
     TASKBAR.store(
@@ -241,6 +260,12 @@ unsafe fn run() -> windows::core::Result<()> {
                 }
             }
             8 => update::check(),
+            12 => {
+                restore(hwnd);
+                if settings::hidden() {
+                    warn("托盘图标已隐藏。\n需要打开菜单时，从开始菜单再次启动 Fadely 即可。");
+                }
+            }
             10 => warn("无法保存保留时长设置。"),
             5 => warn("无法更改开机自启设置。"),
             4 => break,

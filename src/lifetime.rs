@@ -215,17 +215,21 @@ impl Queue {
         }
         Ok(Self { dir, pending })
     }
-    pub fn add(&mut self, bytes: &[u8]) -> io::Result<()> {
+    pub fn add(&mut self, bytes: &[u8]) -> io::Result<PathBuf> {
         let name = format!("Fadely-{:?}", windows::core::GUID::new()?);
         let path = folder()?.join(format!("{name}.png"));
         let journal = self.dir.join(format!("{name}.pending"));
-        let record = Record::create(path, bytes, crate::settings::lifetime() as u128 * 1000)?;
+        let record = Record::create(
+            path.clone(),
+            bytes,
+            crate::settings::lifetime() as u128 * 1000,
+        )?;
         if let Err(e) = record.save(&journal) {
             let _ = record.attempt(true);
             return Err(e);
         }
         self.pending.push((record, journal));
-        Ok(())
+        Ok(path)
     }
     // No timer when idle. A locked file is checked again against the original signature.
     pub fn sweep(&mut self, exit: bool) -> Option<u32> {

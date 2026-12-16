@@ -39,6 +39,23 @@ pub fn lifetime() -> u32 {
 pub fn set_lifetime(secs: u32) -> io::Result<()> {
     user().create_subkey(PREF)?.0.set_value("Lifetime", &secs)
 }
+fn flag(name: &str, default: bool) -> bool {
+    user()
+        .open_subkey(PREF)
+        .and_then(|k| k.get_value::<u32, _>(name))
+        .map_or(default, |v| v != 0)
+}
+pub fn set_flag(name: &str, on: bool) -> io::Result<()> {
+    user().create_subkey(PREF)?.0.set_value(name, &(on as u32))
+}
+/// Show a toast after each successful capture.
+pub fn notify() -> bool {
+    flag("Notify", true)
+}
+/// Keep the notification-area icon hidden; reopen the menu by launching Fadely again.
+pub fn hidden() -> bool {
+    flag("HideTray", false)
+}
 pub fn lifetime_label(secs: u32) -> String {
     if secs < 60 {
         format!("{secs} 秒")
