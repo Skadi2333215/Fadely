@@ -23,15 +23,39 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 - **系统原生截图**：调用 Windows 自带的截图界面，结果直接复制到剪贴板。
 - **自动清理**：在系统「屏幕截图」目录保存一份 PNG，默认 60 秒后自动删除（可在 15 秒到 10 分钟之间调整）。
 - **不干扰原有截图**：普通 Windows 截图照常工作，Fadely 只管理自己创建的文件。
-- **安静**：没有主窗口，只有托盘图标；不扫描文件，不监听剪贴板历史，不联网。
+- **安静**：没有主窗口，只有托盘图标；不扫描文件，不监听剪贴板历史。仅在手动检查更新时连接 GitHub。
 - **跟随系统主题**：安装、卸载和托盘面板自动适配浅色和深色模式。
 
 ## 界面
 
 <p align="center">
-  <img src="docs/install.png" width="48%" alt="安装窗口">
-  <img src="docs/tray.png" width="48%" alt="托盘面板">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/install-dark.png">
+    <img src="docs/install.png" width="56%" align="middle" alt="安装窗口">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
+    <img src="docs/tray.png" width="38%" align="middle" alt="托盘菜单与默认设置">
+  </picture>
 </p>
+
+<details>
+<summary>查看快捷键设置和卸载确认窗口</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/shortcut-dark.png">
+    <img src="docs/shortcut.png" width="45%" align="middle" alt="修改快捷键">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/uninstall-dark.png">
+    <img src="docs/uninstall.png" width="49%" align="middle" alt="卸载确认">
+  </picture>
+</p>
+
+</details>
 
 ## 快速上手
 

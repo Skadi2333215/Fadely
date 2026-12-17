@@ -23,15 +23,39 @@ English · [简体中文](README.zh-CN.md)
 - **Native capture**: uses the built-in Windows snipping UI and copies the result to the clipboard.
 - **Self-cleaning**: saves a PNG to the system Screenshots folder and deletes it after 60 seconds by default (adjustable from 15 seconds to 10 minutes).
 - **Leaves normal screenshots alone**: regular Windows screenshots work as before. Fadely only manages files it created.
-- **Quiet**: no main window, just a tray icon. No file scanning, no clipboard history monitoring, no network access.
+- **Quiet**: no main window, just a tray icon. No file scanning, no clipboard history monitoring. Fadely contacts GitHub only when you check for updates.
 - **Follows system theme**: installer, uninstaller and tray panel adapt to light and dark mode.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/install.png" width="48%" alt="Installer">
-  <img src="docs/tray.png" width="48%" alt="Tray panel">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/install-dark.png">
+    <img src="docs/install.png" width="56%" align="middle" alt="Installer">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
+    <img src="docs/tray.png" width="38%" align="middle" alt="Tray menu with default settings">
+  </picture>
 </p>
+
+<details>
+<summary>View shortcut settings and uninstall confirmation</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/shortcut-dark.png">
+    <img src="docs/shortcut.png" width="45%" align="middle" alt="Shortcut settings">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/uninstall-dark.png">
+    <img src="docs/uninstall.png" width="49%" align="middle" alt="Uninstall confirmation">
+  </picture>
+</p>
+
+</details>
 
 ## Quick start
 
