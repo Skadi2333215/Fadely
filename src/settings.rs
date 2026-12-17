@@ -25,36 +25,30 @@ pub fn set_startup(enabled: bool) -> io::Result<()> {
 }
 /// Seconds a capture file is kept; cycled from the tray.
 pub const LIFETIMES: [u32; 6] = [15, 30, 60, 120, 300, 600];
+fn preference(name: &str) -> Option<u32> {
+    user().open_subkey(PREF).ok()?.get_value(name).ok()
+}
+fn save(name: &str, value: u32) -> io::Result<()> {
+    user().create_subkey(PREF)?.0.set_value(name, &value)
+}
 pub fn lifetime() -> u32 {
-    let v = user()
-        .open_subkey(PREF)
-        .and_then(|k| k.get_value::<u32, _>("Lifetime"))
-        .unwrap_or(60);
-    if LIFETIMES.contains(&v) {
-        v
-    } else {
-        60
-    }
+    preference("Lifetime")
+        .filter(|v| LIFETIMES.contains(v))
+        .unwrap_or(60)
 }
 pub fn set_lifetime(secs: u32) -> io::Result<()> {
-    user().create_subkey(PREF)?.0.set_value("Lifetime", &secs)
-}
-fn flag(name: &str, default: bool) -> bool {
-    user()
-        .open_subkey(PREF)
-        .and_then(|k| k.get_value::<u32, _>(name))
-        .map_or(default, |v| v != 0)
+    save("Lifetime", secs)
 }
 pub fn set_flag(name: &str, on: bool) -> io::Result<()> {
-    user().create_subkey(PREF)?.0.set_value(name, &(on as u32))
+    save(name, on as u32)
 }
 /// Show a toast after each successful capture.
 pub fn notify() -> bool {
-    flag("Notify", true)
+    preference("Notify").unwrap_or(1) != 0
 }
 /// Keep the notification-area icon hidden; reopen the menu by launching Fadely again.
 pub fn hidden() -> bool {
-    flag("HideTray", false)
+    preference("HideTray").unwrap_or(0) != 0
 }
 pub fn lifetime_label(secs: u32) -> String {
     if secs < 60 {
@@ -70,10 +64,7 @@ pub struct Key {
 }
 impl Key {
     pub fn load() -> Self {
-        let val = user()
-            .open_subkey(PREF)
-            .and_then(|k| k.get_value::<u32, _>("Shortcut"))
-            .unwrap_or_default();
+        let val = preference("Shortcut").unwrap_or_default();
         let key = Self {
             mods: val >> 16,
             vk: val & 65535,
@@ -96,10 +87,7 @@ impl Key {
             && (self.mods != 0 || matches!(self.vk, 19 | 44 | 145 | 112..=135))
     }
     pub fn save(self) -> io::Result<()> {
-        user()
-            .create_subkey(PREF)?
-            .0
-            .set_value("Shortcut", &(self.mods << 16 | self.vk))
+        save("Shortcut", self.mods << 16 | self.vk)
     }
     pub fn pressed(vk: u32) -> Option<Self> {
         let mut mods = 0;

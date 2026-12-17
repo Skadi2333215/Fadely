@@ -28,14 +28,15 @@ pub fn check() {
     match latest() {
         Err(_) => crate::warn("无法连接 GitHub 检查更新，请稍后再试。"),
         Ok(v) if parse(&v) > parse(current) => {
-            crate::warn(&format!(
-                "发现新版本 v{v}（当前 v{current}）。\n点击“知道了”后将打开下载页面。"
-            ));
+            crate::message(
+                "检查更新",
+                &format!("发现新版本 v{v}（当前 v{current}）。\n点击“知道了”后将打开下载页面。"),
+            );
             if let Ok(uri) = Uri::CreateUri(&HSTRING::from(PAGE)) {
                 let _ = Launcher::LaunchUriAsync(&uri);
             }
         }
-        Ok(_) => crate::warn(&format!("已是最新版本 v{current}。")),
+        Ok(_) => crate::message("检查更新", &format!("已是最新版本 v{current}。")),
     }
 }
 #[cfg(test)]

@@ -4,6 +4,7 @@ mod lifetime;
 mod notify;
 mod panel;
 mod settings;
+mod uninstall;
 mod update;
 use panel::{show, Choice, Page};
 
@@ -29,6 +30,7 @@ const CLASS: *const u16 = w!("Fadely.Tray.1");
 const TITLE: *const u16 = w!("Fadely");
 const TRAY: u32 = WM_APP + 1;
 const COMMAND: u32 = WM_APP + 2;
+const CAPTURE_DONE: u32 = WM_APP + 3;
 const CHECK: usize = 1;
 const IMAGE: usize = 2;
 const RESTORE: usize = 3;
@@ -41,10 +43,13 @@ fn local() -> PathBuf {
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
-fn warn(text: &str) {
+fn message(title: &'static str, text: &str) {
     unsafe {
-        show(Page::Warning(text.into()));
+        show(Page::Message(title, text.into()));
     }
+}
+fn warn(text: &str) {
+    message("操作未完成", text);
 }
 unsafe fn sweep(hwnd: HWND, exit: bool) {
     KillTimer(hwnd, CHECK);
@@ -147,7 +152,14 @@ unsafe fn run() -> windows::core::Result<()> {
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_SINGLETHREADED};
     RoInitialize(RO_INIT_SINGLETHREADED)?;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    let prompt = match std::env::args().nth(1).as_deref() {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mode = args.first().map(String::as_str);
+    let prompt = match mode {
+        Some("--uninstall-cache") if args.len() == 3 => {
+            let user = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+            uninstall::clean(&user, &args[1], &args[2]);
+            return Ok(());
+        }
         Some("--install-ui") => Some(Page::Install),
         Some("--update-ui") => Some(Page::Update),
         Some("--remove-ui") => Some(Page::Remove),
@@ -160,6 +172,8 @@ unsafe fn run() -> windows::core::Result<()> {
             _ => 1,
         })
     }
+    let startup = mode == Some("--startup");
+    drop(args);
     let reopen = RegisterWindowMessageW(w!("Fadely.Reopen.1"));
     REOPEN.store(reopen, Ordering::Relaxed);
     let mutex = CreateMutexW(null(), 0, w!("Local\\Fadely.Tray.1"));
@@ -200,7 +214,7 @@ unsafe fn run() -> windows::core::Result<()> {
         ));
     }
     // Confirm a manual launch; stay quiet when started at Windows sign-in.
-    if registered && std::env::args().nth(1).as_deref() != Some("--startup") {
+    if registered && !startup {
         let _ = notify::started(&key.label());
     }
     let mut request: Option<Capture> = None;
@@ -214,9 +228,13 @@ unsafe fn run() -> windows::core::Result<()> {
                 "快捷键冲突".into()
             })) {
                 Choice::Action(n) => n,
+                Choice::Error(message) => {
+                    warn(message);
+                    continue;
+                }
                 _ => 0,
             },
-            WM_TIMER if msg.wParam == IMAGE => {
+            CAPTURE_DONE | WM_TIMER if msg.message == CAPTURE_DONE || msg.wParam == IMAGE => {
                 if request.as_ref().is_some_and(Capture::ready) {
                     KillTimer(hwnd, IMAGE);
                     let capture = request.take().unwrap();
@@ -239,8 +257,14 @@ unsafe fn run() -> windows::core::Result<()> {
                 ShowWindow(hwnd, SW_HIDE);
                 match Capture::start(windows::Win32::Foundation::HWND(hwnd)) {
                     Ok(c) => {
+                        // A nested modal loop may consume the completion message.
+                        let interval = if c.notify_when_ready(hwnd as usize) {
+                            1000
+                        } else {
+                            45
+                        };
                         request = Some(c);
-                        SetTimer(hwnd, IMAGE, 45, None);
+                        SetTimer(hwnd, IMAGE, interval, None);
                     }
                     Err(_) => warn("无法启动 Windows 截图工具，请检查是否已安装最新版本。"),
                 }
@@ -271,11 +295,12 @@ unsafe fn run() -> windows::core::Result<()> {
             12 => {
                 restore(hwnd);
                 if settings::hidden() {
-                    warn("托盘图标已隐藏。\n需要打开菜单时，从开始菜单再次启动 Fadely 即可。");
+                    message(
+                        "托盘图标已隐藏",
+                        "Fadely 仍在后台运行，截图快捷键可继续使用。\n从开始菜单再次启动 Fadely 即可打开设置。",
+                    );
                 }
             }
-            10 => warn("无法保存保留时长设置。"),
-            5 => warn("无法更改开机自启设置。"),
             4 => break,
             _ => {}
         }

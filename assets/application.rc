@@ -1,7 +1,7 @@
 1 ICON "assets\\Fadely.ico"
 1 VERSIONINFO
-FILEVERSION 1,1,1,0
-PRODUCTVERSION 1,1,1,0
+FILEVERSION 1,2,4,0
+PRODUCTVERSION 1,2,4,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -10,9 +10,9 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "FileDescription", "Fadely"
-   VALUE "FileVersion", "1.2.3"
+   VALUE "FileVersion", "1.2.4"
    VALUE "ProductName", "Fadely"
-   VALUE "ProductVersion", "1.2.3"
+   VALUE "ProductVersion", "1.2.4"
    VALUE "OriginalFilename", "Fadely.exe"
   END
  END

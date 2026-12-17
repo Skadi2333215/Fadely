@@ -42,7 +42,7 @@ fn identity(file: &File) -> io::Result<FILE_ID_INFO> {
     }
     Ok(id)
 }
-fn stamp(file: &File) -> io::Result<String> {
+fn stamp(file: &File, digest: Sha256) -> io::Result<String> {
     let id = identity(file)?;
     let mut info = FILE_BASIC_INFO::default();
     unsafe {
@@ -53,8 +53,6 @@ fn stamp(file: &File) -> io::Result<String> {
             size_of_val(&info) as u32,
         )?;
     }
-    let mut digest = Sha256::new();
-    io::copy(&mut &*file, &mut digest)?;
     Ok(format!(
         "{}:{:x?}:{}:{}:{:x}",
         id.VolumeSerialNumber,
@@ -77,7 +75,12 @@ struct Record {
     signature: String,
 }
 impl Record {
+    #[cfg(test)]
     fn create(path: PathBuf, bytes: &[u8], ttl: u128) -> io::Result<Self> {
+        Self::stream(path, bytes, ttl)
+    }
+    fn stream(path: PathBuf, mut source: impl io::Read, ttl: u128) -> io::Result<Self> {
+        let mut digest = Sha256::new();
         let mut out = OpenOptions::new()
             .access_mode(0x40000000 | DELETE.0 | FILE_READ_ATTRIBUTES.0)
             .write(true)
@@ -85,7 +88,15 @@ impl Record {
             .share_mode(0)
             .open(&path)?;
         let original = match identity(&out).and_then(|id| {
-            out.write_all(bytes)?;
+            let mut buf = vec![0; 1024 * 1024];
+            loop {
+                let n = source.read(&mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                out.write_all(&buf[..n])?;
+                digest.update(&buf[..n]);
+            }
             out.sync_all()?;
             Ok(id)
         }) {
@@ -105,10 +116,9 @@ impl Record {
         if identity(&f)? != original {
             return Err(io::Error::other("file replaced during creation"));
         }
-        let signature = stamp(&f)?;
-        if !signature.ends_with(&format!("{:x}", Sha256::digest(bytes))) {
-            return Err(io::Error::other("file modified"));
-        }
+        // Keep the expected digest even if the path was edited after closing the writer.
+        // Deletion still requires a full match under an exclusive handle.
+        let signature = stamp(&f, digest)?;
         Ok(Self {
             path,
             expiry: now() + ttl,
@@ -158,7 +168,9 @@ impl Record {
             Err(e) if matches!(e.raw_os_error(), Some(32 | 33)) => return Ok(Outcome::Busy),
             Err(e) => return Err(e),
         };
-        if stamp(&f)? != self.signature {
+        let mut digest = Sha256::new();
+        io::copy(&mut &f, &mut digest)?;
+        if stamp(&f, digest)? != self.signature {
             return Ok(Outcome::Keep);
         }
         // Mark the same exclusively opened object for deletion, never reopen by name.
@@ -214,11 +226,11 @@ impl Queue {
         }
         Ok(Self { dir, pending })
     }
-    pub fn add(&mut self, bytes: &[u8]) -> io::Result<PathBuf> {
+    pub fn add(&mut self, bytes: impl io::Read) -> io::Result<PathBuf> {
         let name = format!("Fadely-{:?}", windows::core::GUID::new()?);
         let path = folder()?.join(format!("{name}.png"));
         let journal = self.dir.join(format!("{name}.pending"));
-        let record = Record::create(
+        let record = Record::stream(
             path.clone(),
             bytes,
             crate::settings::lifetime() as u128 * 1000,
@@ -267,6 +279,20 @@ mod tests {
         ));
         fs::create_dir(&dir).unwrap();
         dir
+    }
+    #[test]
+    fn interrupted_read_leaves_no_partial_file() {
+        use std::io::Read;
+        struct Failed;
+        impl Read for Failed {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::other("source unavailable"))
+            }
+        }
+        let dir = sandbox();
+        let source = b"partial".as_slice().chain(Failed);
+        assert!(Record::stream(dir.join("Fadely-abcd.png"), source, 60000).is_err());
+        fs::remove_dir(dir).unwrap();
     }
     fn sample(dir: &Path, ttl: u128) -> Record {
         Record::create(dir.join("Fadely-abcd.png"), b"sample", ttl).unwrap()
@@ -456,4 +482,28 @@ mod tests {
         assert!(!entry.path.exists());
         finish(dir, &[&invalid]);
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore]
+fn registration_benchmark() {
+    let dir = std::env::temp_dir().join(format!(
+        "FadelyBench-{:?}",
+        windows::core::GUID::new().unwrap()
+    ));
+    fs::create_dir(&dir).unwrap();
+    for mb in [1, 8, 20] {
+        let bytes = vec![123u8; mb * 1024 * 1024];
+        let mut times = Vec::new();
+        for _ in 0..11 {
+            let start = std::time::Instant::now();
+            let r = Record::create(dir.join("Fadely-abcd.png"), &bytes, 60000).unwrap();
+            times.push(start.elapsed());
+            assert_eq!(r.attempt(true).unwrap(), Outcome::Deleted);
+        }
+        times.sort();
+        println!("{mb} MiB: {:?}", times[5]);
+    }
+    fs::remove_dir(dir).unwrap();
 }

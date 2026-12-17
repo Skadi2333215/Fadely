@@ -9,13 +9,26 @@ pub enum Page {
     Install,
     Update,
     Remove,
-    Warning(String),
+    Message(&'static str, String),
 }
 pub enum Choice {
     Close,
+    Error(&'static str),
     Action(i32),
     Key(Key),
 }
+const TRAY_ROWS: [(i32, i32, &str, &str); 8] = [
+    (1, 66, "\u{e000}\u{e722}", "临时截图"),
+    (2, 110, "\u{e000}\u{e765}", "修改快捷键"),
+    (3, 154, "\u{e000}\u{e768}", "开机自启"),
+    (11, 198, "\u{e000}\u{ea8f}", "截图通知"),
+    (12, 242, "\u{e000}\u{ed1a}", "隐藏托盘图标"),
+    (7, 286, "\u{e000}\u{e916}", "保留时长"),
+    (8, 330, "\u{e000}\u{e895}", "检查更新"),
+    (4, 381, "\u{e000}\u{e7e8}", "退出 Fadely"),
+];
+const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+const TAGLINE: &str = "Capture. Paste. Disappear.";
 struct Panel {
     page: Page,
     dpi: i32,
@@ -40,7 +53,7 @@ impl Panel {
         match self.page {
             Page::Tray(_) => (300, 430),
             Page::Shortcut(_) => (410, 274),
-            Page::Warning(_) => (438, 260),
+            Page::Message(..) => (438, 260),
             _ => (448, 318),
         }
     }
@@ -64,17 +77,10 @@ impl Panel {
             if !(10..290).contains(&x) {
                 return 0;
             }
-            return match y {
-                66..=107 => 1,
-                110..=151 => 2,
-                154..=195 => 3,
-                198..=239 => 11,
-                242..=283 => 12,
-                286..=327 => 7,
-                330..=371 => 8,
-                381..=422 => 4,
-                _ => 0,
-            };
+            return TRAY_ROWS
+                .iter()
+                .find(|&&(_, top, _, _)| (top..top + 42).contains(&y))
+                .map_or(0, |row| row.0);
         }
         if x >= width - 48 && y < 48 {
             return 9;
@@ -86,31 +92,28 @@ impl Panel {
             if (width - 156..width - 26).contains(&x) {
                 return 1;
             }
-            if !matches!(self.page, Page::Warning(_)) && (width - 258..width - 166).contains(&x) {
+            if !matches!(self.page, Page::Message(..)) && (width - 258..width - 166).contains(&x) {
                 return 2;
             }
         }
         0
     }
     fn tab(&mut self, back: bool) {
+        let tray_ids = TRAY_ROWS.map(|row| row.0);
         let ids: &[i32] = match self.page {
-            Page::Tray(_) => &[1, 2, 3, 11, 12, 7, 8, 4],
+            Page::Tray(_) => &tray_ids,
             Page::Install => &[3, 2, 1],
             Page::Update | Page::Remove => &[2, 1],
             _ => &[1],
         };
         let len = ids.len();
-        let i = ids.iter().position(|v| *v == self.focus);
-        self.focus = ids[match i {
-            Some(i) => (i + if back { len - 1 } else { 1 }) % len,
-            None => {
-                if back {
-                    len - 1
-                } else {
-                    0
-                }
-            }
-        }];
+        let current = ids.iter().position(|&id| id == self.focus);
+        let next = if back {
+            current.unwrap_or(0) + len - 1
+        } else {
+            current.map_or(0, |i| i + 1)
+        };
+        self.focus = ids[next % len];
     }
 }
 struct Paint<'a> {
@@ -157,13 +160,8 @@ impl Paint<'_> {
     unsafe fn text(
         &self,
         s: &str,
-        x: i32,
-        y: i32,
-        w: i32,
-        h: i32,
-        size: i32,
-        bold: bool,
-        color: u32,
+        [x, y, w, h]: [i32; 4],
+        (size, bold, color): (i32, bool, u32),
         align: u32,
     ) {
         let a = |v| self.p.px(v);
@@ -263,55 +261,26 @@ impl Paint<'_> {
         self.block(0, 0, w, h, 0, bg);
         if let Page::Tray(ref key) = p.page {
             self.icon(19, 15, 34);
-            self.text("Fadely", 64, 9, 144, 26, 18, true, fg, 0);
-            self.text(
-                "Capture. Paste. Disappear.",
-                64,
-                33,
-                215,
-                18,
-                12,
-                false,
-                muted,
-                0,
-            );
+            self.text("Fadely", [64, 9, 144, 26], (18, true, fg), 0);
+            self.text(TAGLINE, [64, 33, 215, 18], (12, false, muted), 0);
             self.block(16, 60, w - 32, 1, 0, line);
-            for (id, y, glyph, label) in [
-                (1, 66, "\u{e000}\u{e722}", "临时截图"),
-                (2, 110, "\u{e000}\u{e765}", "修改快捷键"),
-                (3, 154, "\u{e000}\u{e768}", "开机自启"),
-                (11, 198, "\u{e000}\u{ea8f}", "截图通知"),
-                (12, 242, "\u{e000}\u{ed1a}", "隐藏托盘图标"),
-                (7, 286, "\u{e000}\u{e916}", "保留时长"),
-                (8, 330, "\u{e000}\u{e895}", "检查更新"),
-                (4, 381, "\u{e000}\u{e7e8}", "退出 Fadely"),
-            ] {
+            for (id, y, glyph, label) in TRAY_ROWS {
                 if active(id) {
                     self.block(10, y, w - 20, 42, 8, hover);
                 }
                 self.text(
                     glyph,
-                    17,
-                    y,
-                    30,
-                    42,
-                    17,
-                    false,
-                    if id == 1 { blue } else { muted },
+                    [17, y, 30, 42],
+                    (17, false, if id == 1 { blue } else { muted }),
                     DT_CENTER,
                 );
-                self.text(label, 56, y, 118, 42, 14, id == 1, fg, 0);
+                self.text(label, [56, y, 118, 42], (14, id == 1, fg), 0);
                 match id {
-                    1 => self.text(key, 122, y, 157, 42, 13, true, blue, DT_RIGHT),
+                    1 => self.text(key, [122, y, 157, 42], (13, true, blue), DT_RIGHT),
                     2 => self.text(
                         "\u{e000}\u{e76c}",
-                        254,
-                        y,
-                        26,
-                        42,
-                        12,
-                        false,
-                        muted,
+                        [254, y, 26, 42],
+                        (12, false, muted),
                         DT_CENTER,
                     ),
                     3 => self.toggle(240, y + 10, p.startup),
@@ -319,26 +288,11 @@ impl Paint<'_> {
                     12 => self.toggle(240, y + 10, p.hidden),
                     7 => self.text(
                         &settings::lifetime_label(p.lifetime),
-                        150,
-                        y,
-                        129,
-                        42,
-                        13,
-                        true,
-                        blue,
+                        [150, y, 129, 42],
+                        (13, true, blue),
                         DT_RIGHT,
                     ),
-                    8 => self.text(
-                        concat!("v", env!("CARGO_PKG_VERSION")),
-                        150,
-                        y,
-                        129,
-                        42,
-                        13,
-                        false,
-                        muted,
-                        DT_RIGHT,
-                    ),
+                    8 => self.text(VERSION, [150, y, 129, 42], (13, false, muted), DT_RIGHT),
                     _ => {}
                 }
             }
@@ -346,54 +300,39 @@ impl Paint<'_> {
             return;
         }
         self.icon(26, 23, 46);
-        self.text("Fadely", 86, 21, 170, 28, 21, true, fg, 0);
-        self.text(
-            "Capture. Paste. Disappear.",
-            86,
-            48,
-            240,
-            20,
-            13,
-            false,
-            muted,
-            0,
-        );
+        self.text("Fadely", [86, 21, 170, 28], (21, true, fg), 0);
+        self.text(TAGLINE, [86, 48, 240, 20], (13, false, muted), 0);
         if active(9) {
             self.block(w - 42, 10, 32, 32, 7, hover)
         }
         self.text(
             "\u{e000}\u{e711}",
-            w - 42,
-            10,
-            32,
-            32,
-            13,
-            false,
-            muted,
+            [w - 42, 10, 32, 32],
+            (13, false, muted),
             DT_CENTER,
         );
         let (title,body,button)=match &p.page{
  Page::Install=>("安装 Fadely","按 Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。","安装并启动"),
  Page::Update=>("更新 Fadely","将保留你的快捷键和开机自启设置。\n更新前会退出旧版，并清理尚未到期的临时截图。","更新并启动"),
  Page::Remove=>("卸载 Fadely？","将退出应用，清理临时截图、快捷键和自启设置。\n已改名、移动或编辑的图片会保留，剪贴板不受影响。","确认卸载"),
- Page::Warning(s)=>("操作未完成",s.as_str(),"知道了"),
+ Page::Message(title,s)=>(*title,s.as_str(),"知道了"),
  Page::Shortcut(_)=>("按下新的快捷键","修饰键加任意键，或单按 F1–F24、PrintScreen。","确认"),
  _=>unreachable!()};
-        self.text(title, 26, 88, w - 52, 36, 22, true, fg, 0);
+        self.text(title, [26, 88, w - 52, 36], (22, true, fg), 0);
         for (i, s) in body.lines().enumerate() {
             self.text(
                 s,
-                27,
-                134 + i as i32 * 26,
-                w - 54,
-                if matches!(p.page, Page::Warning(_)) {
-                    60
-                } else {
-                    24
-                },
-                14,
-                false,
-                muted,
+                [
+                    27,
+                    134 + i as i32 * 26,
+                    w - 54,
+                    if matches!(p.page, Page::Message(..)) {
+                        60
+                    } else {
+                        24
+                    },
+                ],
+                (14, false, muted),
                 0,
             );
         }
@@ -411,7 +350,12 @@ impl Paint<'_> {
                         self.color(0xeef3fc, 0x292e39)
                     },
                 );
-                self.text("登录 Windows 时启动", 38, 193, 300, 46, 14, false, fg, 0);
+                self.text(
+                    "登录 Windows 时启动",
+                    [38, 193, 300, 46],
+                    (14, false, fg),
+                    0,
+                );
                 self.toggle(w - 77, 205, p.startup);
             }
             Page::Shortcut(k) => {
@@ -421,44 +365,24 @@ impl Paint<'_> {
                 };
                 self.text(
                     &format!("{label}    {key}"),
-                    27,
-                    164,
-                    w - 54,
-                    30,
-                    14,
-                    true,
-                    blue,
+                    [27, 164, w - 54, 30],
+                    (14, true, blue),
                     0,
                 );
             }
             Page::Update | Page::Remove => {
                 self.text(
                     "仅限当前 Windows 用户",
-                    27,
-                    198,
-                    w - 54,
-                    30,
-                    13,
-                    false,
-                    muted,
+                    [27, 198, w - 54, 30],
+                    (13, false, muted),
                     0,
                 );
             }
             _ => {}
         }
-        if !matches!(p.page, Page::Warning(_)) {
+        if !matches!(p.page, Page::Message(..)) {
             if !matches!(p.page, Page::Shortcut(_)) {
-                self.text(
-                    concat!("v", env!("CARGO_PKG_VERSION")),
-                    27,
-                    h - 66,
-                    108,
-                    42,
-                    13,
-                    false,
-                    muted,
-                    0,
-                );
+                self.text(VERSION, [27, h - 66, 108, 42], (13, false, muted), 0);
             }
             self.block(
                 w - 258,
@@ -472,7 +396,7 @@ impl Paint<'_> {
                     self.color(0xeef1f7, 0x343944)
                 },
             );
-            self.text("取消", w - 258, h - 66, 92, 42, 14, true, fg, DT_CENTER);
+            self.text("取消", [w - 258, h - 66, 92, 42], (14, true, fg), DT_CENTER);
         }
         let primary = match (matches!(p.page, Page::Remove), active(1)) {
             (true, true) => 0xa92535,
@@ -483,13 +407,8 @@ impl Paint<'_> {
         self.block(w - 156, h - 66, 130, 42, 9, primary);
         self.text(
             button,
-            w - 156,
-            h - 66,
-            130,
-            42,
-            14,
-            true,
-            0xffffff,
+            [w - 156, h - 66, 130, 42],
+            (14, true, 0xffffff),
             DT_CENTER,
         );
     }
@@ -713,14 +632,13 @@ pub unsafe fn show(page: Page) -> Choice {
                     } else {
                         k
                     };
-                    let plain_enter = k == 13 && Key::pressed(k).is_none();
-                    if plain_enter {
-                        1
-                    } else if let Some(v) = Key::pressed(k) {
-                        p.picked = Some(v);
-                        0
-                    } else {
-                        continue;
+                    match Key::pressed(k) {
+                        Some(v) => {
+                            p.picked = Some(v);
+                            0
+                        }
+                        None if k == 13 => 1,
+                        None => continue,
                     }
                 } else {
                     match k {
@@ -748,18 +666,18 @@ pub unsafe fn show(page: Page) -> Choice {
         }
         if action == 3 {
             if tray && settings::set_startup(!p.startup).is_err() {
-                break Choice::Action(5);
+                break Choice::Error("无法更改开机自启设置。");
             }
             p.startup = !p.startup;
         } else if action == 11 {
             if settings::set_flag("Notify", !p.notify).is_err() {
-                break Choice::Action(10);
+                break Choice::Error("无法保存截图通知设置。");
             }
             p.notify = !p.notify;
         } else if action == 12 {
             // Hiding takes effect in the main loop, which also explains how to reopen.
             if settings::set_flag("HideTray", !p.hidden).is_err() {
-                break Choice::Action(10);
+                break Choice::Error("无法保存托盘图标设置。");
             }
             break Choice::Action(12);
         } else if action == 7 {
@@ -767,15 +685,12 @@ pub unsafe fn show(page: Page) -> Choice {
             let i = all.iter().position(|v| *v == p.lifetime).unwrap_or(0);
             let next = all[(i + 1) % all.len()];
             if settings::set_lifetime(next).is_err() {
-                break Choice::Action(10);
+                break Choice::Error("无法保存保留时长设置。");
             }
             p.lifetime = next;
         } else if action != 0 {
             if matches!(p.page, Page::Shortcut(_)) {
-                break match p.picked {
-                    Some(v) => Choice::Key(v),
-                    None => Choice::Close,
-                };
+                break p.picked.map_or(Choice::Close, Choice::Key);
             }
             break Choice::Action(if matches!(p.page, Page::Install) && !p.startup {
                 6

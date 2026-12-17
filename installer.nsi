@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 Name "Fadely"
-OutFile "dist\Fadely-1.2.3-x64-Setup.exe"
+OutFile "dist\Fadely-1.2.4-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Fadely"
 Icon "assets\Fadely.ico"
 UninstallIcon "assets\Fadely.ico"
@@ -10,10 +10,10 @@ AutoCloseWindow true
 Var Answer
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-VIProductVersion 1.2.3.0
+VIProductVersion 1.2.4.0
 VIAddVersionKey "ProductName" "Fadely"
 VIAddVersionKey "FileDescription" "Fadely Setup"
-VIAddVersionKey "FileVersion" "1.2.3"
+VIAddVersionKey "FileVersion" "1.2.4"
 VIAddVersionKey "LegalCopyright" "Fadely"
 Page instfiles
 
@@ -23,6 +23,11 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 
 !define MUI "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
+!macro removeMui path
+  DeleteRegValue HKCU "${MUI}" "${path}.FriendlyAppName"
+  DeleteRegValue HKCU "${MUI}" "${path}.ApplicationCompany"
+!macroend
+
 !macro stop
   FindWindow $0 "Fadely.Tray.1"
   StrCmp $0 0 stopped
@@ -51,8 +56,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
   ExecWait '"$PLUGINSDIR\FadelyPanel.exe" $3' $Answer
   IfErrors failed
   SetRegView 64
-  DeleteRegValue HKCU "${MUI}" "$PLUGINSDIR\FadelyPanel.exe.FriendlyAppName"
-  DeleteRegValue HKCU "${MUI}" "$PLUGINSDIR\FadelyPanel.exe.ApplicationCompany"
+  !insertmacro removeMui "$PLUGINSDIR\FadelyPanel.exe"
   ClearErrors
   StrCmp $Answer 0 accepted
   StrCmp $Answer 6 accepted
@@ -102,7 +106,7 @@ Section
   skip:
   WriteRegStr HKCU "${ARP}" "DisplayName" "Fadely"
   WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\Fadely-blue.ico"
-  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.2.3"
+  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.2.4"
   WriteRegStr HKCU "${ARP}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${ARP}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegStr HKCU "${ARP}" "InstallLocation" "$INSTDIR"
@@ -148,15 +152,21 @@ Section "Uninstall"
   DeleteRegKey HKCU "${ARP}"
   DeleteRegKey HKCU "Software\Fadely"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\Skadi.Fadely"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Skadi.Fadely"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\PushNotifications\Backup\Skadi.Fadely"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\RunNotification" "StartupTNotiFadely"
   Call un.RemoveTray
-  DeleteRegValue HKCU "${MUI}" "$INSTDIR\Fadely.exe.FriendlyAppName"
-  DeleteRegValue HKCU "${MUI}" "$INSTDIR\Fadely.exe.ApplicationCompany"
-  DeleteRegValue HKCU "${MUI}" "$INSTDIR\Uninstall.exe.FriendlyAppName"
+  ; Silent removal skips the prompt, so extract our own helper in both modes.
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File /oname=FadelyPanel.exe "target\release\Fadely.exe"
+  ExecWait '"$PLUGINSDIR\FadelyPanel.exe" --uninstall-cache "$INSTDIR" "$SMPROGRAMS\Fadely.lnk"'
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\FeatureUsage\AppSwitched" "$PLUGINSDIR\FadelyPanel.exe"
+  !insertmacro removeMui "$PLUGINSDIR\FadelyPanel.exe"
+  !insertmacro removeMui "$INSTDIR\Fadely.exe"
+  !insertmacro removeMui "$INSTDIR\Uninstall.exe"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   RMDir "$LOCALAPPDATA\Fadely\Pending"
   RMDir "$LOCALAPPDATA\Fadely"
 SectionEnd
-
-
-
