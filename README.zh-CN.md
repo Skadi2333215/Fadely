@@ -30,13 +30,13 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/install-dark.png">
-    <img src="docs/install.png" width="56%" align="middle" alt="安装窗口">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/install-dark.png">
+    <img src="docs/v1.2.4/install.png" width="56%" align="middle" alt="安装窗口">
   </picture>
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
-    <img src="docs/tray.png" width="38%" align="middle" alt="托盘菜单与默认设置">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/tray-dark.png">
+    <img src="docs/v1.2.4/tray.png" width="38%" align="middle" alt="托盘菜单与默认设置">
   </picture>
 </p>
 
@@ -45,13 +45,13 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/shortcut-dark.png">
-    <img src="docs/shortcut.png" width="45%" align="middle" alt="修改快捷键">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/shortcut-dark.png">
+    <img src="docs/v1.2.4/shortcut.png" width="45%" align="middle" alt="修改快捷键">
   </picture>
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/uninstall-dark.png">
-    <img src="docs/uninstall.png" width="49%" align="middle" alt="卸载确认">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/uninstall-dark.png">
+    <img src="docs/v1.2.4/uninstall.png" width="49%" align="middle" alt="卸载确认">
   </picture>
 </p>
 
