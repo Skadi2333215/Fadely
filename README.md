@@ -14,6 +14,10 @@ English · [简体中文](README.zh-CN.md)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
+<a href="https://cdn.jsdelivr.net/gh/Skadi2333215/Fadely@fbbff74ef5f345cb83d100b7ead4b819c13f786d/docs/demo/Fadely.mp4"><img src="docs/demo/preview.gif" width="720" alt="Fadely demo showing Windows screen capture and paste into an Agent chat"></a>
+
+**[Watch the 39-second demo · Mandarin narration](https://cdn.jsdelivr.net/gh/Skadi2333215/Fadely@fbbff74ef5f345cb83d100b7ead4b819c13f786d/docs/demo/Fadely.mp4)** · [Download MP4](https://github.com/Skadi2333215/Fadely/raw/main/docs/demo/Fadely.mp4)
+
 </div>
 
 ---

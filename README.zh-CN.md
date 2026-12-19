@@ -14,6 +14,10 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 ![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
+<a href="https://cdn.jsdelivr.net/gh/Skadi2333215/Fadely@fbbff74ef5f345cb83d100b7ead4b819c13f786d/docs/demo/Fadely.mp4"><img src="docs/demo/preview.gif" width="720" alt="使用 Fadely 调用 Windows 原生截图并粘贴到 Agent 对话框"></a>
+
+**[观看完整演示 · 39 秒 · 中文解说](https://cdn.jsdelivr.net/gh/Skadi2333215/Fadely@fbbff74ef5f345cb83d100b7ead4b819c13f786d/docs/demo/Fadely.mp4)** · [下载 MP4](https://github.com/Skadi2333215/Fadely/raw/main/docs/demo/Fadely.mp4)
+
 </div>
 
 ---
