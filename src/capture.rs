@@ -110,7 +110,8 @@ impl Capture {
         )?
         .join()?;
         let path = PathBuf::from(file.Path()?.to_os_string());
-        // Deny writes and replacement until both consumers finish.
+        // 保存和复制期间禁止写入或替换，确保两份截图内容一致。
+        // Block writes and replacement so the saved file and clipboard get the same image.
         let mut file = File::options().read(true).share_mode(1).open(&path)?;
         let mut header = [0; 8];
         file.read_exact(&mut header)?;

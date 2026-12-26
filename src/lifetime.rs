@@ -173,7 +173,8 @@ impl Record {
         if stamp(&f, digest)? != self.signature {
             return Ok(Outcome::Keep);
         }
-        // Mark the same exclusively opened object for deletion, never reopen by name.
+        // 用核验时的句柄删除，避免误删后来换到同一路径的文件。
+        // Delete through the verified handle so a replacement at the same path is safe.
         mark_deleted(&f)?;
         Ok(Outcome::Deleted)
     }
@@ -254,6 +255,8 @@ impl Queue {
                 Ok(Outcome::Early) => r.expiry.saturating_sub(now()).clamp(1, 600_000) as u32,
                 other => {
                     if exit {
+                        // 标记为已到期，下次启动时立即重试清理。
+                        // Mark it due so cleanup retries on startup without waiting for expiry.
                         let _ = fs::rename(&*j, j.with_extension("due"));
                     }
                     if other.is_err() {
