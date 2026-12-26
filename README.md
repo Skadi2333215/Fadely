@@ -113,6 +113,10 @@ The script runs tests, builds Release, and writes the installer to `dist/`. Afte
 | [panel.rs](src/panel.rs) | Installer, updater, uninstaller, tray, hotkey and notice panels |
 | [installer.nsi](installer.nsi) | Install, update and uninstall script |
 
+## Feedback
+
+[Report a bug](https://github.com/Skadi2333215/Fadely/issues/new?template=bug_report.md) · [Suggest a feature](https://github.com/Skadi2333215/Fadely/issues/new?template=feature_request.md) · [Report a vulnerability privately](.github/SECURITY.md)
+
 ## License
 
 [MIT](LICENSE)

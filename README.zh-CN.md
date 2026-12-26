@@ -113,6 +113,10 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 | [panel.rs](src/panel.rs) | 安装、更新、卸载、托盘、快捷键与提示面板 |
 | [installer.nsi](installer.nsi) | 安装、更新与卸载脚本 |
 
+## 反馈
+
+[反馈问题](https://github.com/Skadi2333215/Fadely/issues/new?template=bug_report.md) · [提出功能建议](https://github.com/Skadi2333215/Fadely/issues/new?template=feature_request.md) · [私密报告安全漏洞](.github/SECURITY.md)
+
 ## 许可证
 
 [MIT](LICENSE)
