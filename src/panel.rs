@@ -4,7 +4,10 @@ use windows_sys::Win32::Graphics::Dwm::*;
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 pub enum Page {
-    Tray(String),
+    Tray {
+        key: Option<String>,
+        from_icon: bool,
+    },
     Shortcut(String),
     Install,
     Update,
@@ -17,16 +20,44 @@ pub enum Choice {
     Action(i32),
     Key(Key),
 }
-const TRAY_ROWS: [(i32, i32, &str, &str); 8] = [
-    (1, 66, "\u{e000}\u{e722}", "临时截图"),
-    (2, 110, "\u{e000}\u{e765}", "修改快捷键"),
-    (3, 154, "\u{e000}\u{e768}", "开机自启"),
-    (11, 198, "\u{e000}\u{ea8f}", "截图通知"),
-    (12, 242, "\u{e000}\u{ed1a}", "隐藏托盘图标"),
-    (7, 286, "\u{e000}\u{e916}", "保留时长"),
-    (8, 330, "\u{e000}\u{e895}", "检查更新"),
-    (4, 381, "\u{e000}\u{e7e8}", "退出 Fadely"),
-];
+fn tray_rows() -> [(i32, i32, &'static str, &'static str); 9] {
+    [
+        (1, 66, "\u{e000}\u{e722}", tr("临时截图", "Capture")),
+        (
+            2,
+            110,
+            "\u{e000}\u{e765}",
+            tr("修改快捷键", "Change shortcut"),
+        ),
+        (
+            3,
+            154,
+            "\u{e000}\u{e768}",
+            tr("开机自启", "Start at sign-in"),
+        ),
+        (
+            11,
+            198,
+            "\u{e000}\u{ea8f}",
+            tr("截图通知", "Capture notifications"),
+        ),
+        (
+            12,
+            242,
+            "\u{e000}\u{ed1a}",
+            tr("隐藏托盘图标", "Hide tray icon"),
+        ),
+        (7, 286, "\u{e000}\u{e916}", tr("保留时长", "Delete after")),
+        (13, 330, "\u{e000}\u{e774}", tr("语言", "Language")),
+        (
+            8,
+            374,
+            "\u{e000}\u{e895}",
+            tr("检查更新", "Check for updates"),
+        ),
+        (4, 425, "\u{e000}\u{e7e8}", tr("退出 Fadely", "Quit Fadely")),
+    ]
+}
 const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 const TAGLINE: &str = "Capture. Paste. Disappear.";
 struct Panel {
@@ -50,11 +81,12 @@ fn rgb(hex: u32) -> u32 {
 }
 impl Panel {
     fn size(&self) -> (i32, i32) {
+        let extra = if lang::chinese() { 0 } else { 96 };
         match self.page {
-            Page::Tray(_) => (300, 430),
-            Page::Shortcut(_) => (410, 274),
-            Page::Message(..) => (438, 260),
-            _ => (448, 318),
+            Page::Tray { .. } => (300, 474),
+            Page::Shortcut(_) => (410 + extra, 274),
+            Page::Message(..) => (438 + extra, 260),
+            _ => (448 + extra, 318),
         }
     }
     /// Layout units are authored at a larger size; SCALE brings them to Windows 11 menu density.
@@ -68,16 +100,26 @@ impl Panel {
     fn unit(&self, v: i32) -> i32 {
         (v as f32 * 96.0 / (self.dpi as f32 * SCALE)) as i32
     }
+    fn can_drag(&self, y: i32) -> bool {
+        let header = match self.page {
+            Page::Tray {
+                from_icon: true, ..
+            } => return false,
+            Page::Tray { .. } => 60,
+            _ => 80,
+        };
+        self.down == 0 && (0..self.px(header)).contains(&y)
+    }
     fn hit(&self, x: i32, y: i32) -> i32 {
         let (width, height) = self.size();
         if x < 0 || y < 0 || x >= width || y >= height {
             return 0;
         }
-        if matches!(self.page, Page::Tray(_)) {
+        if matches!(self.page, Page::Tray { .. }) {
             if !(10..290).contains(&x) {
                 return 0;
             }
-            return TRAY_ROWS
+            return tray_rows()
                 .iter()
                 .find(|&&(_, top, _, _)| (top..top + 42).contains(&y))
                 .map_or(0, |row| row.0);
@@ -85,7 +127,10 @@ impl Panel {
         if x >= width - 48 && y < 48 {
             return 9;
         }
-        if matches!(self.page, Page::Install) && (24..424).contains(&x) && (194..240).contains(&y) {
+        if matches!(self.page, Page::Install)
+            && (24..width - 24).contains(&x)
+            && (194..240).contains(&y)
+        {
             return 3;
         }
         if (height - 66..height - 24).contains(&y) {
@@ -99,9 +144,9 @@ impl Panel {
         0
     }
     fn tab(&mut self, back: bool) {
-        let tray_ids = TRAY_ROWS.map(|row| row.0);
+        let tray_ids = tray_rows().map(|row| row.0);
         let ids: &[i32] = match self.page {
-            Page::Tray(_) => &tray_ids,
+            Page::Tray { .. } => &tray_ids,
             Page::Install => &[3, 2, 1],
             Page::Update | Page::Remove => &[2, 1],
             _ => &[1],
@@ -259,12 +304,12 @@ impl Paint<'_> {
         let active = |id| p.hover == id || p.focus == id;
         let bg = self.color(0xfafcff, 0x20232b);
         self.block(0, 0, w, h, 0, bg);
-        if let Page::Tray(ref key) = p.page {
+        if let Page::Tray { ref key, .. } = p.page {
             self.icon(19, 15, 34);
             self.text("Fadely", [64, 9, 144, 26], (18, true, fg), 0);
             self.text(TAGLINE, [64, 33, 215, 18], (12, false, muted), 0);
             self.block(16, 60, w - 32, 1, 0, line);
-            for (id, y, glyph, label) in TRAY_ROWS {
+            for (id, y, glyph, label) in tray_rows() {
                 if active(id) {
                     self.block(10, y, w - 20, 42, 8, hover);
                 }
@@ -274,9 +319,15 @@ impl Paint<'_> {
                     (17, false, if id == 1 { blue } else { muted }),
                     DT_CENTER,
                 );
-                self.text(label, [56, y, 118, 42], (14, id == 1, fg), 0);
+                self.text(label, [56, y, 175, 42], (14, id == 1, fg), 0);
                 match id {
-                    1 => self.text(key, [122, y, 157, 42], (13, true, blue), DT_RIGHT),
+                    1 => self.text(
+                        key.as_deref()
+                            .unwrap_or_else(|| tr("快捷键冲突", "Shortcut conflict")),
+                        [122, y, 157, 42],
+                        (13, true, blue),
+                        DT_RIGHT,
+                    ),
                     2 => self.text(
                         "\u{e000}\u{e76c}",
                         [254, y, 26, 42],
@@ -292,11 +343,12 @@ impl Paint<'_> {
                         (13, true, blue),
                         DT_RIGHT,
                     ),
+                    13 => self.text(lang::label(), [150, y, 129, 42], (13, true, blue), DT_RIGHT),
                     8 => self.text(VERSION, [150, y, 129, 42], (13, false, muted), DT_RIGHT),
                     _ => {}
                 }
             }
-            self.block(16, 376, w - 32, 1, 0, line);
+            self.block(16, 420, w - 32, 1, 0, line);
             return;
         }
         self.icon(26, 23, 46);
@@ -311,13 +363,42 @@ impl Paint<'_> {
             (13, false, muted),
             DT_CENTER,
         );
-        let (title,body,button)=match &p.page{
- Page::Install=>("安装 Fadely","按 Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。","安装并启动"),
- Page::Update=>("更新 Fadely","将保留你的快捷键和开机自启设置。\n更新前会退出旧版，并清理尚未到期的临时截图。","更新并启动"),
- Page::Remove=>("卸载 Fadely？","将退出应用，清理临时截图、快捷键和自启设置。\n已改名、移动或编辑的图片会保留，剪贴板不受影响。","确认卸载"),
- Page::Message(title,s)=>(*title,s.as_str(),"知道了"),
- Page::Shortcut(_)=>("按下新的快捷键","修饰键加任意键，或单按 F1–F24、PrintScreen。","确认"),
- _=>unreachable!()};
+        let (title, body, button) = match &p.page {
+            Page::Install => (
+                tr("安装 Fadely", "Install Fadely"),
+                tr(
+                    "按 Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。",
+                    "Press Shift + S to capture. Files expire after 60 seconds.\nChange the shortcut and deletion time in the tray menu.",
+                ),
+                tr("安装并启动", "Install & run"),
+            ),
+            Page::Update => (
+                tr("更新 Fadely", "Update Fadely"),
+                tr(
+                    "将保留你的快捷键和开机自启设置。\n更新前会退出旧版，并清理尚未到期的临时截图。",
+                    "Your shortcut and startup settings will stay the same.\nFadely will quit and delete temporary screenshots.",
+                ),
+                tr("更新并启动", "Update & run"),
+            ),
+            Page::Remove => (
+                tr("卸载 Fadely？", "Uninstall Fadely?"),
+                tr(
+                    "将退出应用，清理临时截图、快捷键和自启设置。\n已改名、移动或编辑的图片会保留，剪贴板不受影响。",
+                    "Fadely will quit and remove temporary screenshots and settings.\nMoved, renamed or edited files and the clipboard are unaffected.",
+                ),
+                tr("确认卸载", "Uninstall"),
+            ),
+            Page::Message(title, s) => (*title, s.as_str(), tr("知道了", "OK")),
+            Page::Shortcut(_) => (
+                tr("按下新的快捷键", "Press a new shortcut"),
+                tr(
+                    "修饰键加任意键，或单按 F1–F24、PrintScreen。",
+                    "Use a key combination, F1-F24, or Print Screen.",
+                ),
+                tr("确认", "Save"),
+            ),
+            _ => unreachable!(),
+        };
         self.text(title, [26, 88, w - 52, 36], (22, true, fg), 0);
         for (i, s) in body.lines().enumerate() {
             self.text(
@@ -351,7 +432,10 @@ impl Paint<'_> {
                     },
                 );
                 self.text(
-                    "登录 Windows 时启动",
+                    tr(
+                        "登录 Windows 时启动",
+                        "Start Fadely when I sign in to Windows",
+                    ),
                     [38, 193, 300, 46],
                     (14, false, fg),
                     0,
@@ -360,8 +444,8 @@ impl Paint<'_> {
             }
             Page::Shortcut(k) => {
                 let (label, key) = match p.picked {
-                    Some(v) => ("新的", v.label()),
-                    None => ("当前", k.clone()),
+                    Some(v) => (tr("新的", "New"), v.label()),
+                    None => (tr("当前", "Current"), k.clone()),
                 };
                 self.text(
                     &format!("{label}    {key}"),
@@ -372,7 +456,7 @@ impl Paint<'_> {
             }
             Page::Update | Page::Remove => {
                 self.text(
-                    "仅限当前 Windows 用户",
+                    tr("仅限当前 Windows 用户", "Only for this Windows account"),
                     [27, 198, w - 54, 30],
                     (13, false, muted),
                     0,
@@ -396,7 +480,12 @@ impl Paint<'_> {
                     self.color(0xeef1f7, 0x343944)
                 },
             );
-            self.text("取消", [w - 258, h - 66, 92, 42], (14, true, fg), DT_CENTER);
+            self.text(
+                tr("取消", "Cancel"),
+                [w - 258, h - 66, 92, 42],
+                (14, true, fg),
+                DT_CENTER,
+            );
         }
         let primary = match (matches!(p.page, Page::Remove), active(1)) {
             (true, true) => 0xa92535,
@@ -438,7 +527,9 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, wp: usize, lp: isize)
             PostMessageW(hwnd, DISMISS, 0, 0);
         }
         WM_ACTIVATE
-            if wp & 65535 == 0 && !state.is_null() && matches!((*state).page, Page::Tray(_)) =>
+            if wp & 65535 == 0
+                && !state.is_null()
+                && matches!((*state).page, Page::Tray { .. }) =>
         {
             PostMessageW(hwnd, DISMISS, 0, 0);
         }
@@ -458,7 +549,7 @@ pub unsafe fn show(page: Page) -> Choice {
         let mut token = 0;
         GdiplusStartup(&mut token, &input, null_mut());
     });
-    let tray = matches!(page, Page::Tray(_));
+    let tray = matches!(page, Page::Tray { .. });
     let dark = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
         .and_then(|k| k.get_value::<u32, _>("AppsUseLightTheme"))
@@ -592,8 +683,13 @@ pub unsafe fn show(page: Page) -> Choice {
             }
             WM_LBUTTONDOWN => {
                 p.down = hit();
-                if p.down == 0 && !tray && (m.lParam >> 16) < p.px(80) as isize {
-                    SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION as usize, 0);
+                if p.can_drag((m.lParam >> 16) as i16 as i32) {
+                    SendMessageW(
+                        hwnd,
+                        WM_NCLBUTTONDOWN,
+                        HTCAPTION as usize,
+                        GetMessagePos() as isize,
+                    );
                 } else {
                     SetCapture(hwnd);
                 }
@@ -666,26 +762,45 @@ pub unsafe fn show(page: Page) -> Choice {
         }
         if action == 3 {
             if tray && settings::set_startup(!p.startup).is_err() {
-                break Choice::Error("无法更改开机自启设置。");
+                break Choice::Error(tr(
+                    "无法更改开机自启设置。",
+                    "Could not change startup settings.",
+                ));
             }
             p.startup = !p.startup;
         } else if action == 11 {
             if settings::set_flag("Notify", !p.notify).is_err() {
-                break Choice::Error("无法保存截图通知设置。");
+                break Choice::Error(tr(
+                    "无法保存截图通知设置。",
+                    "Could not save notification settings.",
+                ));
             }
             p.notify = !p.notify;
         } else if action == 12 {
             // Hiding takes effect in the main loop, which also explains how to reopen.
             if settings::set_flag("HideTray", !p.hidden).is_err() {
-                break Choice::Error("无法保存托盘图标设置。");
+                break Choice::Error(tr(
+                    "无法保存托盘图标设置。",
+                    "Could not save tray icon settings.",
+                ));
             }
             break Choice::Action(12);
+        } else if action == 13 {
+            if lang::cycle().is_err() {
+                break Choice::Error(tr(
+                    "无法保存语言设置。",
+                    "Could not save the language setting.",
+                ));
+            }
         } else if action == 7 {
             let all = settings::LIFETIMES;
             let i = all.iter().position(|v| *v == p.lifetime).unwrap_or(0);
             let next = all[(i + 1) % all.len()];
             if settings::set_lifetime(next).is_err() {
-                break Choice::Error("无法保存保留时长设置。");
+                break Choice::Error(tr(
+                    "无法保存保留时长设置。",
+                    "Could not save the deletion time.",
+                ));
             }
             p.lifetime = next;
         } else if action != 0 {
@@ -703,4 +818,50 @@ pub unsafe fn show(page: Page) -> Choice {
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
     DestroyWindow(hwnd);
     result
+}
+
+#[test]
+fn hidden_tray_header_and_settings() {
+    for dpi in [96, 120, 144, 192] {
+        let mut panel = Panel {
+            page: Page::Tray {
+                key: None,
+                from_icon: false,
+            },
+            dpi,
+            dark: false,
+            startup: false,
+            lifetime: 60,
+            notify: true,
+            hidden: true,
+            picked: None,
+            hover: 0,
+            focus: 0,
+            down: 0,
+        };
+        for (y, id, draggable) in [
+            (30, 0, true),
+            (87, 1, false),
+            (307, 7, false),
+            (351, 13, false),
+            (395, 8, false),
+            (446, 4, false),
+        ] {
+            let py = panel.px(y);
+            panel.down = panel.hit(150, panel.unit(py));
+            assert_eq!(panel.down, id);
+            assert_eq!(panel.can_drag(py), draggable);
+        }
+        panel.page = Page::Tray {
+            key: None,
+            from_icon: true,
+        };
+        panel.hidden = false;
+        panel.down = panel.hit(150, 30);
+        assert!(!panel.can_drag(panel.px(30)));
+        assert_eq!(panel.hit(150, 351), 13);
+        panel.focus = 7;
+        panel.tab(false);
+        assert_eq!(panel.focus, 13);
+    }
 }

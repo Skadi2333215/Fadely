@@ -1,4 +1,5 @@
 //! Compares the running version with the latest GitHub release.
+use crate::lang::tr;
 use windows::{core::*, Foundation::Uri, System::Launcher, Web::Http::HttpClient};
 const API: &str = "https://api.github.com/repos/Skadi2333215/Fadely/releases/latest";
 const PAGE: &str = "https://github.com/Skadi2333215/Fadely/releases/latest";
@@ -26,17 +27,31 @@ fn parse(v: &str) -> Vec<u32> {
 pub fn check() {
     let current = env!("CARGO_PKG_VERSION");
     match latest() {
-        Err(_) => crate::warn("无法连接 GitHub 检查更新，请稍后再试。"),
+        Err(_) => crate::warn(tr(
+            "无法连接 GitHub 检查更新，请稍后再试。",
+            "Could not reach GitHub to check for updates. Try again later.",
+        )),
         Ok(v) if parse(&v) > parse(current) => {
             crate::message(
-                "检查更新",
-                &format!("发现新版本 v{v}（当前 v{current}）。\n点击“知道了”后将打开下载页面。"),
+                tr("检查更新", "Check for updates"),
+                &if crate::lang::chinese() {
+                    format!("发现新版本 v{v}（当前 v{current}）。\n点击“知道了”后将打开下载页面。")
+                } else {
+                    format!("Version {v} is available. You have v{current}.\nClick OK to open the download page.")
+                },
             );
             if let Ok(uri) = Uri::CreateUri(&HSTRING::from(PAGE)) {
                 let _ = Launcher::LaunchUriAsync(&uri);
             }
         }
-        Ok(_) => crate::message("检查更新", &format!("已是最新版本 v{current}。")),
+        Ok(_) => crate::message(
+            tr("检查更新", "Check for updates"),
+            &if crate::lang::chinese() {
+                format!("已是最新版本 v{current}。")
+            } else {
+                format!("Fadely v{current} is up to date.")
+            },
+        ),
     }
 }
 #[cfg(test)]

@@ -25,10 +25,10 @@ pub fn set_startup(enabled: bool) -> io::Result<()> {
 }
 /// Seconds a capture file is kept; cycled from the tray.
 pub const LIFETIMES: [u32; 6] = [15, 30, 60, 120, 300, 600];
-fn preference(name: &str) -> Option<u32> {
+pub(crate) fn preference(name: &str) -> Option<u32> {
     user().open_subkey(PREF).ok()?.get_value(name).ok()
 }
-fn save(name: &str, value: u32) -> io::Result<()> {
+pub(crate) fn save(name: &str, value: u32) -> io::Result<()> {
     user().create_subkey(PREF)?.0.set_value(name, &value)
 }
 pub fn lifetime() -> u32 {
@@ -51,6 +51,14 @@ pub fn hidden() -> bool {
     preference("HideTray").unwrap_or(0) != 0
 }
 pub fn lifetime_label(secs: u32) -> String {
+    if !crate::lang::chinese() {
+        return match secs {
+            1 => "1 second".into(),
+            0..60 => format!("{secs} seconds"),
+            60 => "1 minute".into(),
+            _ => format!("{} minutes", secs / 60),
+        };
+    }
     if secs < 60 {
         format!("{secs} 秒")
     } else {

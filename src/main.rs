@@ -1,4 +1,6 @@
 #![windows_subsystem = "windows"]
+mod lang;
+use lang::tr;
 mod capture;
 mod lifetime;
 mod notify;
@@ -49,7 +51,7 @@ fn message(title: &'static str, text: &str) {
     }
 }
 fn warn(text: &str) {
-    message("操作未完成", text);
+    message(tr("操作未完成", "Action failed"), text);
 }
 unsafe fn sweep(hwnd: HWND, exit: bool) {
     KillTimer(hwnd, CHECK);
@@ -97,7 +99,7 @@ unsafe fn restore(hwnd: HWND) {
 unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) -> isize {
     match msg {
         TRAY if matches!(lparam as u32, WM_RBUTTONUP | WM_LBUTTONUP) => {
-            PostMessageW(hwnd, COMMAND, 0, 0);
+            PostMessageW(hwnd, COMMAND, TRAY as usize, 0);
         }
         WM_CLOSE if IsWindowVisible(hwnd) != 0 => {
             ShowWindow(hwnd, SW_HIDE);
@@ -208,10 +210,14 @@ unsafe fn run() -> windows::core::Result<()> {
     let id = 1;
     let mut registered = key.register(hwnd, id);
     if !registered {
-        warn(&format!(
-            "{} 已被占用，请从托盘菜单修改快捷键。",
-            key.label()
-        ));
+        warn(&if crate::lang::chinese() {
+            format!("{} 已被占用，请从托盘菜单修改快捷键。", key.label())
+        } else {
+            format!(
+                "{} is already in use. Change the shortcut in the tray menu.",
+                key.label()
+            )
+        });
     }
     // Confirm a manual launch; stay quiet when started at Windows sign-in.
     if registered && !startup {
@@ -222,11 +228,10 @@ unsafe fn run() -> windows::core::Result<()> {
     while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
         let action = match msg.message {
             WM_HOTKEY if msg.wParam == id as usize && IsWindowVisible(hwnd) == 0 => 1,
-            COMMAND => match show(Page::Tray(if registered {
-                key.label()
-            } else {
-                "快捷键冲突".into()
-            })) {
+            COMMAND => match show(Page::Tray {
+                key: registered.then(|| key.label()),
+                from_icon: msg.wParam == TRAY as usize,
+            }) {
                 Choice::Action(n) => n,
                 Choice::Error(message) => {
                     warn(message);
@@ -266,7 +271,10 @@ unsafe fn run() -> windows::core::Result<()> {
                         request = Some(c);
                         SetTimer(hwnd, IMAGE, interval, None);
                     }
-                    Err(_) => warn("无法启动 Windows 截图工具，请检查是否已安装最新版本。"),
+                    Err(_) => warn(tr(
+                        "无法启动 Windows 截图工具，请检查是否已安装最新版本。",
+                        "Could not open Snipping Tool. Check that it is installed and up to date.",
+                    )),
                 }
             }
             2 => {
@@ -278,10 +286,17 @@ unsafe fn run() -> windows::core::Result<()> {
                 registered = false;
                 if let Choice::Key(new) = choice {
                     if !new.register(hwnd, id) {
-                        warn(&format!("{} 不可用，请换一个组合。", new.label()));
+                        warn(&if crate::lang::chinese() {
+                            format!("{} 不可用，请换一个组合。", new.label())
+                        } else {
+                            format!("{} is unavailable. Try another shortcut.", new.label())
+                        });
                     } else if new.save().is_err() {
                         UnregisterHotKey(hwnd, id);
-                        warn("无法保存快捷键，已保留原设置。");
+                        warn(tr(
+                            "无法保存快捷键，已保留原设置。",
+                            "Could not save the shortcut. Your previous shortcut is still active.",
+                        ));
                     } else {
                         registered = true;
                         key = new;
@@ -296,8 +311,8 @@ unsafe fn run() -> windows::core::Result<()> {
                 restore(hwnd);
                 if settings::hidden() {
                     message(
-                        "托盘图标已隐藏",
-                        "Fadely 仍在后台运行，截图快捷键可继续使用。\n从开始菜单再次启动 Fadely 即可打开设置。",
+                        tr("托盘图标已隐藏", "Tray icon hidden"),
+                        tr("Fadely 仍在后台运行，截图快捷键可继续使用。\n从开始菜单再次启动 Fadely 即可打开设置。", "Fadely is still running. Your shortcut still works.\nOpen Fadely from Start to access settings."),
                     );
                 }
             }
@@ -317,6 +332,9 @@ unsafe fn run() -> windows::core::Result<()> {
 }
 fn main() {
     if unsafe { run() }.is_err() {
-        warn("Fadely 启动失败，请检查系统截图文件夹及本地应用数据目录。");
+        warn(tr(
+            "Fadely 启动失败，请检查系统截图文件夹及本地应用数据目录。",
+            "Fadely could not start. Check the Screenshots and local app data folders.",
+        ));
     }
 }

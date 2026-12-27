@@ -1,3 +1,4 @@
+use crate::lang::tr;
 use crate::lifetime::Queue;
 use std::{
     fs::File,
@@ -123,7 +124,7 @@ impl Capture {
     }
     pub fn finish(self, queue: &mut Queue) -> std::result::Result<(), &'static str> {
         let Some((mut file, path)) = self.image().map_err(|_| {
-            "截图工具未返回可用图片。请关闭其他截图操作后重试，并确认 Windows 截图工具已更新。"
+            tr("截图工具未返回可用图片。请关闭其他截图操作后重试，并确认 Windows 截图工具已更新。", "Snipping Tool returned no image. Close any other captures and try again. Check for Snipping Tool updates.")
         })?
         else {
             return Ok(());
@@ -147,10 +148,10 @@ impl Capture {
                 Ok(())
             }
             (Ok(_), Err(_)) => {
-                Err("图片已保存到截图文件夹，剪贴板写入失败。文件仍会按时自动删除。")
+                Err(tr("图片已保存到截图文件夹，剪贴板写入失败。文件仍会按时自动删除。", "Saved to Screenshots, but copying failed. The file will still be deleted on schedule."))
             }
-            (Err(_), Ok(_)) => Err("图片已复制，但临时文件创建或登记失败。请检查截图文件夹。"),
-            _ => Err("无法保存截图或写入剪贴板，请检查截图目录和剪贴板。"),
+            (Err(_), Ok(_)) => Err(tr("图片已复制，但临时文件创建或登记失败。请检查截图文件夹。", "Copied to the clipboard, but the temporary file could not be created or tracked. Check the Screenshots folder.")),
+            _ => Err(tr("无法保存截图或写入剪贴板，请检查截图目录和剪贴板。", "Could not save or copy the screenshot. Check the Screenshots folder and clipboard.")),
         }
     }
 }

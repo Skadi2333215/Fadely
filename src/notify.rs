@@ -40,14 +40,36 @@ pub fn captured(image: &Path, secs: u32) -> Result<()> {
             .AbsoluteUri()?
             .to_string(),
     );
+    let (title, body) = if crate::lang::chinese() {
+        (
+            "截图已复制到剪贴板",
+            format!("文件将在 {when}后自动删除，点击查看图片"),
+        )
+    } else {
+        (
+            "Screenshot copied to clipboard",
+            format!("File will be deleted in {when}. Click to view."),
+        )
+    };
     show(&format!(
-        r#"<toast duration="short" activationType="protocol" launch="{uri}"><visual><binding template="ToastGeneric"><text>截图已复制到剪贴板</text><text>文件将在 {when}后自动删除，点击查看图片</text><image placement="hero" src="{src}"/></binding></visual><audio src="ms-winsoundevent:Notification.Default"/></toast>"#
+        r#"<toast duration="short" activationType="protocol" launch="{uri}"><visual><binding template="ToastGeneric"><text>{title}</text><text>{body}</text><image placement="hero" src="{src}"/></binding></visual><audio src="ms-winsoundevent:Notification.Default"/></toast>"#
     ))
 }
 pub fn started(key: &str) -> Result<()> {
     let key = escape(key);
+    let (title, body) = if crate::lang::chinese() {
+        (
+            "Fadely 已在后台运行",
+            format!("按 {key} 截图，托盘图标可打开设置"),
+        )
+    } else {
+        (
+            "Fadely is running in the background",
+            format!("Press {key} to capture. Open settings from the tray icon."),
+        )
+    };
     show(&format!(
-        r#"<toast duration="short"><visual><binding template="ToastGeneric"><text>Fadely 已在后台运行</text><text>按 {key} 截图，托盘图标可打开设置</text></binding></visual><audio silent="true"/></toast>"#
+        r#"<toast duration="short"><visual><binding template="ToastGeneric"><text>{title}</text><text>{body}</text></binding></visual><audio silent="true"/></toast>"#
     ))
 }
 fn show(xml: &str) -> Result<()> {

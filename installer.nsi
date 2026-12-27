@@ -18,7 +18,22 @@ VIAddVersionKey "LegalCopyright" "Fadely"
 Page instfiles
 
 UninstPage instfiles
+LoadLanguageFile "${NSISDIR}\Contrib\Language files\English.nlf"
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
+LangString QuitFirst 1033 "Quit Fadely before continuing."
+LangString QuitFirst 2052 "请先退出 Fadely 再继续。"
+LangString SetupError 1033 "Could not open Fadely setup."
+LangString SetupError 2052 "无法启动 Fadely 设置窗口。"
+LangString RemoveError 1033 "Could not remove Fadely. Close any apps using it and try again."
+LangString RemoveError 2052 "无法移除 Fadely，请关闭占用程序后再试。"
+
+!macro DisplayLanguage
+  System::Call 'kernel32::GetUserDefaultUILanguage() i.r0'
+  IntOp $0 $0 & 1023
+  StrCpy $LANGUAGE 1033
+  StrCmp $0 4 0 +2
+  StrCpy $LANGUAGE 2052
+!macroend
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fadely"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -39,7 +54,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
   Sleep 450
   FindWindow $0 "Fadely.Tray.1"
   StrCmp $0 0 stopped
-  MessageBox MB_ICONSTOP "请先退出 Fadely 再继续。" /SD IDOK
+  MessageBox MB_ICONSTOP "$(QuitFirst)" /SD IDOK
   Abort
   stopped:
 !macroend
@@ -63,13 +78,14 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\SimpChinese.nlf"
   SetErrorLevel 1
   Quit
   failed:
-  MessageBox MB_ICONSTOP "无法启动 Fadely 设置窗口。"
+  MessageBox MB_ICONSTOP "$(SetupError)"
   Abort
   accepted:
   SetSilent silent
 !macroend
 
 Function .onInit
+  !insertmacro DisplayLanguage
   SetRegView 64
   DeleteRegValue HKCU "${MUI}" "$EXEPATH.FriendlyAppName"
   ReadRegStr $1 HKCU "${ARP}" "DisplayVersion"
@@ -80,6 +96,7 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
+  !insertmacro DisplayLanguage
   StrCpy $3 "--remove-ui"
   !insertmacro prompt
 FunctionEnd
@@ -142,7 +159,7 @@ Section "Uninstall"
   ClearErrors
   Delete "$INSTDIR\Fadely.exe"
   IfErrors 0 removed
-  MessageBox MB_ICONSTOP "无法移除 Fadely，请关闭占用程序后再试。" /SD IDOK
+  MessageBox MB_ICONSTOP "$(RemoveError)" /SD IDOK
   Abort
   removed:
   Delete "$INSTDIR\Fadely-blue.ico"
