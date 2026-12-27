@@ -34,13 +34,13 @@ English · [简体中文](README.zh-CN.md)
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/install-dark.png">
-    <img src="docs/v1.2.4/install.png" width="56%" align="middle" alt="Installer">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.5/en/install-dark.png">
+    <img src="docs/v1.2.5/en/install.png" width="56%" align="middle" alt="Installer">
   </picture>
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/tray-dark.png">
-    <img src="docs/v1.2.4/tray.png" width="38%" align="middle" alt="Tray menu with default settings">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.5/en/tray-dark.png">
+    <img src="docs/v1.2.5/en/tray.png" width="38%" align="middle" alt="Tray menu with default settings">
   </picture>
 </p>
 
@@ -49,13 +49,13 @@ English · [简体中文](README.zh-CN.md)
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/shortcut-dark.png">
-    <img src="docs/v1.2.4/shortcut.png" width="45%" align="middle" alt="Shortcut settings">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.5/en/shortcut-dark.png">
+    <img src="docs/v1.2.5/en/shortcut.png" width="45%" align="middle" alt="Shortcut settings">
   </picture>
   &nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.4/uninstall-dark.png">
-    <img src="docs/v1.2.4/uninstall.png" width="49%" align="middle" alt="Uninstall confirmation">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/v1.2.5/en/uninstall-dark.png">
+    <img src="docs/v1.2.5/en/uninstall.png" width="49%" align="middle" alt="Uninstall confirmation">
   </picture>
 </p>
 
