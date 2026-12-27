@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 Name "Fadely"
-OutFile "dist\Fadely-1.2.4-x64-Setup.exe"
+OutFile "dist\Fadely-1.2.5-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Fadely"
 Icon "assets\Fadely.ico"
 UninstallIcon "assets\Fadely.ico"
@@ -10,10 +10,10 @@ AutoCloseWindow true
 Var Answer
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-VIProductVersion 1.2.4.0
+VIProductVersion 1.2.5.0
 VIAddVersionKey "ProductName" "Fadely"
 VIAddVersionKey "FileDescription" "Fadely Setup"
-VIAddVersionKey "FileVersion" "1.2.4"
+VIAddVersionKey "FileVersion" "1.2.5"
 VIAddVersionKey "LegalCopyright" "Fadely"
 Page instfiles
 
@@ -123,7 +123,7 @@ Section
   skip:
   WriteRegStr HKCU "${ARP}" "DisplayName" "Fadely"
   WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\Fadely-blue.ico"
-  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.2.4"
+  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.2.5"
   WriteRegStr HKCU "${ARP}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${ARP}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegStr HKCU "${ARP}" "InstallLocation" "$INSTDIR"
