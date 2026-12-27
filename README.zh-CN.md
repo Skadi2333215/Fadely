@@ -10,7 +10,7 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 
 [English](README.md) · 简体中文
 
-[![下载](https://img.shields.io/badge/下载-v1.2.5_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![下载](https://img.shields.io/badge/下载-v1.2.6_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![平台](https://img.shields.io/badge/平台-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -64,12 +64,12 @@ Windows 11 临时截图工具：截图进剪贴板，文件默认 60 秒后自�
 ## 快速上手
 
 1. 下载并运行 [安装包](https://github.com/Skadi2333215/Fadely/releases/latest)。按当前用户安装，默认开机自启，可在安装时关闭。
-2. 按 **Shift + S** 框选，或从托盘菜单选「临时截图」。按 Esc 取消。
+2. 按 **Ctrl + Shift + S** 框选，或从托盘菜单选「临时截图」。按 Esc 取消。
 3. 按 **Ctrl + V** 粘贴截图。
 4. 想保留图片？在到期前对文件改名、移动或编辑保存即可。复制一份也行，但原件仍会到期删除。
 
 > [!TIP]
-> Shift + S 会占用输入大写 S 的组合键。经常输入英文的话，建议在托盘中换成 Ctrl + Alt + S 等未占用的组合键。
+> 如果快捷键与其他应用冲突，可在托盘菜单中修改。
 
 Fadely 默认跟随 Windows 显示语言。点击托盘菜单中的「语言」，可在跟随系统、简体中文和 English 之间循环切换，选择后立即生效并自动保存。
 

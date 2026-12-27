@@ -367,8 +367,8 @@ impl Paint<'_> {
             Page::Install => (
                 tr("安装 Fadely", "Install Fadely"),
                 tr(
-                    "按 Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。",
-                    "Press Shift + S to capture. Files expire after 60 seconds.\nChange the shortcut and deletion time in the tray menu.",
+                    "按 Ctrl + Shift + S 截图，文件默认 60 秒后自动删除。\n快捷键和保留时长都可在系统托盘中修改。",
+                    "Press Ctrl + Shift + S to capture. Files expire after 60 seconds.\nChange the shortcut and deletion time in the tray menu.",
                 ),
                 tr("安装并启动", "Install & run"),
             ),

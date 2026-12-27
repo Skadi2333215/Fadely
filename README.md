@@ -10,7 +10,7 @@ Temporary screenshots for Windows 11: the image goes to your clipboard, and the 
 
 English · [简体中文](README.zh-CN.md)
 
-[![Download](https://img.shields.io/badge/Download-v1.2.5_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v1.2.6_x64-0078D4?logo=windows11)](https://github.com/Skadi2333215/Fadely/releases/latest)
 ![Platform](https://img.shields.io/badge/Platform-Windows_11_x64-informational)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 
@@ -64,12 +64,12 @@ English · [简体中文](README.zh-CN.md)
 ## Quick start
 
 1. Download and run the [installer](https://github.com/Skadi2333215/Fadely/releases/latest). It installs per user and starts at sign-in by default; you can turn that off during setup.
-2. Press **Shift + S** to select a region, or choose "Temporary screenshot" from the tray menu. Press Esc to cancel.
+2. Press **Ctrl + Shift + S** to select a region, or choose "Temporary screenshot" from the tray menu. Press Esc to cancel.
 3. Press **Ctrl + V** to paste.
 4. Want to keep it? Rename, move, or edit and save the file before it expires. Copying also works, but the original still expires.
 
 > [!TIP]
-> Shift + S blocks typing a capital S. If you type a lot of English, switch to an unused combination such as Ctrl + Alt + S in the tray.
+> If the shortcut conflicts with another app, change it in the tray menu.
 
 Fadely follows the Windows display language by default. Click **Language** in the tray menu to cycle through System default, 简体中文 and English. Your choice takes effect immediately and is saved.
 

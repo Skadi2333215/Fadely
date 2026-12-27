@@ -81,7 +81,7 @@ impl Key {
             key
         } else {
             Self {
-                mods: MOD_SHIFT,
+                mods: MOD_CONTROL | MOD_SHIFT,
                 vk: 83,
             }
         }
@@ -156,11 +156,11 @@ mod tests {
     fn keys() {
         assert_eq!(
             Key {
-                mods: MOD_SHIFT,
+                mods: MOD_CONTROL | MOD_SHIFT,
                 vk: 83
             }
             .label(),
-            "Shift + S"
+            "Ctrl + Shift + S"
         );
         assert!(!Key { mods: 0, vk: 65 }.valid());
         assert!(Key { mods: 0, vk: 44 }.valid());
