@@ -22,6 +22,8 @@ English · [简体中文](README.zh-CN.md)
 
 ---
 
+Share errors, UI details, or before-and-after screenshots with your AI agent. Fadely cleans up the local files automatically.
+
 ## Features
 
 - **Native capture**: uses the built-in Windows snipping UI and copies the result to the clipboard.
