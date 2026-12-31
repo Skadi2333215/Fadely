@@ -325,6 +325,7 @@ unsafe fn run() -> windows::core::Result<()> {
     }
     UnregisterHotKey(hwnd, id);
     tray(hwnd, NIM_DELETE);
+    capture::flush_on_exit();
     sweep(hwnd, true);
     DestroyWindow(hwnd);
     CloseHandle(mutex);

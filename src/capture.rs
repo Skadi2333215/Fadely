@@ -12,7 +12,13 @@ use windows::{
     ApplicationModel::DataTransfer::{Clipboard, SharedStorageAccessManager},
     Foundation::{IPropertyValue, Uri},
     System::{LaunchUriResult, Launcher, LauncherOptions},
-    Win32::{Foundation::HWND, UI::Shell::IInitializeWithWindow},
+    Win32::{
+        Foundation::{CLIPBRD_E_CANT_OPEN, HWND},
+        System::DataExchange::{
+            GetClipboardOwner, GetClipboardSequenceNumber, IsClipboardFormatAvailable,
+        },
+        UI::{Shell::IInitializeWithWindow, WindowsAndMessaging::GetWindowThreadProcessId},
+    },
 };
 use windows_future::IAsyncOperation;
 fn png_stream(file: &mut File) -> Result<InMemoryRandomAccessStream> {
@@ -34,14 +40,55 @@ fn png_stream(file: &mut File) -> Result<InMemoryRandomAccessStream> {
     stream.Seek(0)?;
     Ok(stream)
 }
+
+fn retry_busy(mut operation: impl FnMut() -> Result<()>, sequence: impl Fn() -> u32) -> Result<()> {
+    let before = sequence();
+    let mut result = operation();
+    for ms in [10, 20, 40, 80, 120, 160] {
+        if !matches!(&result, Err(e) if e.code() == CLIPBRD_E_CANT_OPEN) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        // A newer copy takes precedence over a delayed screenshot.
+        if sequence() != before {
+            break;
+        }
+        result = operation();
+    }
+    result
+}
+
+fn owns_bitmap() -> bool {
+    const CF_BITMAP: u32 = 2;
+    unsafe {
+        let Ok(owner) = GetClipboardOwner() else {
+            return false;
+        };
+        let mut pid = 0;
+        GetWindowThreadProcessId(owner, Some(&mut pid));
+        pid == std::process::id() && IsClipboardFormatAvailable(CF_BITMAP).is_ok()
+    }
+}
+
+pub fn flush_on_exit() {
+    if owns_bitmap() {
+        let _ = Clipboard::Flush();
+    }
+}
+
 fn copy_png(file: &mut File) -> Result<()> {
     use windows::ApplicationModel::DataTransfer::DataPackage;
     let stream = png_stream(file)?;
     let data = DataPackage::new()?;
     data.SetBitmap(&RandomAccessStreamReference::CreateFromStream(&stream)?)?;
-    Clipboard::SetContent(&data)?;
-    Clipboard::Flush()?;
-    Ok(())
+    let sequence = || unsafe { GetClipboardSequenceNumber() };
+    retry_busy(|| Clipboard::SetContent(&data), sequence)?;
+    // SetContent already published the in-memory image. Flush only makes it
+    // independent of our process. Never re-publish it to retry a busy Flush.
+    match retry_busy(Clipboard::Flush, sequence) {
+        Err(e) if e.code() == CLIPBRD_E_CANT_OPEN && owns_bitmap() => Ok(()),
+        result => result,
+    }
 }
 
 pub struct Capture {
@@ -153,6 +200,38 @@ impl Capture {
             (Err(_), Ok(_)) => Err(tr("图片已复制，但临时文件创建或登记失败。请检查截图文件夹。", "Copied to the clipboard, but the temporary file could not be created or tracked. Check the Screenshots folder.")),
             _ => Err(tr("无法保存截图或写入剪贴板，请检查截图目录和剪贴板。", "Could not save or copy the screenshot. Check the Screenshots folder and clipboard.")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use windows::Win32::Foundation::CLIPBRD_E_BAD_DATA;
+
+    #[test]
+    fn retries_only_while_busy() {
+        let busy = Error::from_hresult(CLIPBRD_E_CANT_OPEN);
+        let mut attempts = [Err(busy), Ok(())].into_iter();
+        retry_busy(|| attempts.next().unwrap(), || 42).unwrap();
+
+        let bad_data = Error::from_hresult(CLIPBRD_E_BAD_DATA);
+        let mut attempts = [Err(bad_data)].into_iter();
+        let result = retry_busy(|| attempts.next().unwrap(), || 42);
+        assert_eq!(result.unwrap_err().code(), CLIPBRD_E_BAD_DATA);
+    }
+
+    #[test]
+    fn never_replaces_a_newer_copy_on_retry() {
+        let sequence = Cell::new(42);
+        let result = retry_busy(
+            || {
+                assert_eq!(sequence.replace(43), 42);
+                Err(Error::from_hresult(CLIPBRD_E_CANT_OPEN))
+            },
+            || sequence.get(),
+        );
+        assert_eq!(result.unwrap_err().code(), CLIPBRD_E_CANT_OPEN);
     }
 }
 
